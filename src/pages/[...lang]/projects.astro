@@ -2,10 +2,15 @@
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Layout from '../../layouts/Layout.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
+import CardGallery from '../../components/CardGallery.astro';
+import booksnapImage from '../../assets/img/booksnap/index.js';
 
 export const getStaticPaths = getLangPaths;
 const currentLang = Astro.currentLocale || "fr";
 const t = useTranslations(Astro.currentLocale);
+
+// Ajouter ici les autres captures d'écran (après les avoir importées)
+const booksnapGallery =  booksnapImage;
 ---
 <Layout>
 	<div class="container">
@@ -15,19 +20,26 @@ const t = useTranslations(Astro.currentLocale);
 	</div>
     <div class="card-container">
         <article>
-            <h3>Booksnap</h3>
-            <p>{t('projects.booksnap')}</p>
-            <a href={getRelativeLocaleUrl(currentLang, '/booksnap')} target="_blank" rel="external">{t('projects.cta')}</a>
+            <div class="card-content">
+                <h3>Booksnap</h3>
+                <p>{t('projects.booksnap')}</p>
+                <a href={getRelativeLocaleUrl(currentLang, '/booksnap')} target="_blank" rel="external">{t('projects.cta')}</a>
+            </div>
+            <CardGallery images={booksnapGallery} />
         </article>
         <article>
-            <h3>Skills</h3>
-            <p set:html={t('projects.skills')} />
-            <a href="https://github.com/SwannJulien/skills" target="_blank" rel="external">{t('projects.cta')}</a>
+            <div class="card-content">
+                <h3>Skills</h3>
+                <p set:html={t('projects.skills')} />
+                <a href="https://github.com/SwannJulien/skills" target="_blank" rel="external">{t('projects.cta')}</a>
+            </div>
         </article>
         <article>
-            <h3>Frontend Mentor</h3>
-            <p>{t('projects.frontendMentor')}</p>
-            <a href="https://github.com/SwannJulien/frontend-mentor-challenges" target="_blank" rel="external">{t('projects.cta')}</a>
+            <div class="card-content">
+                <h3>Frontend Mentor</h3>
+                <p>{t('projects.frontendMentor')}</p>
+                <a href="https://github.com/SwannJulien/frontend-mentor-challenges" target="_blank" rel="external">{t('projects.cta')}</a>
+            </div>
         </article>
     </div>	
 </Layout>
@@ -89,7 +101,6 @@ const t = useTranslations(Astro.currentLocale);
         flex-direction: column;
         background-color: var(--color-secondary);
         border-radius: 0.5rem;
-        padding: 1.5rem;
     }
     article h3 {
         font-family: 'Nunito', sans-serif;
@@ -102,5 +113,11 @@ const t = useTranslations(Astro.currentLocale);
     article p {
         color: #404040;
         margin-bottom: 2rem;
+    }
+    .card-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        padding: 1.5rem;
     }
 </style>

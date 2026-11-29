@@ -1,0 +1,222 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+    images: { src: ImageMetadata; alt: string }[];
+}
+
+const { images } = Astro.props;
+const t = useTranslations(Astro.currentLocale);
+const hasMany = images.length > 1;
+---
+<card-gallery>
+    <div class="viewer">
+        <div class="track" data-track>
+            {images.map(({ src, alt }, index) => (
+                <button type="button" class="slide" data-open={index} aria-label={`${t('gallery.open')} : ${alt}`}>
+                    <Image src={src} alt={alt} width={800} />
+                </button>
+            ))}
+        </div>
+        {hasMany && (
+            <button type="button" class="nav prev" data-step="-1" aria-label={t('gallery.prev')}>‹</button>
+            <button type="button" class="nav next" data-step="1" aria-label={t('gallery.next')}>›</button>
+            <span class="counter" data-counter>1 / {images.length}</span>
+        )}
+    </div>
+
+    <dialog>
+        <div class="viewer">
+            <div class="track" data-track>
+                {images.map(({ src, alt }) => (
+                    <div class="slide">
+                        <Image src={src} alt={alt} />
+                    </div>
+                ))}
+            </div>
+            {hasMany && (
+                <button type="button" class="nav prev" data-step="-1" aria-label={t('gallery.prev')}>‹</button>
+                <button type="button" class="nav next" data-step="1" aria-label={t('gallery.next')}>›</button>
+                <span class="counter" data-counter>1 / {images.length}</span>
+            )}
+        </div>
+        <button type="button" class="close" data-close aria-label={t('gallery.close')}>×</button>
+    </dialog>
+</card-gallery>
+
+<script>
+    class CardGallery extends HTMLElement {
+        connectedCallback() {
+            const dialog = this.querySelector('dialog')!;
+            const [cardTrack, fullTrack] = this.querySelectorAll<HTMLElement>('[data-track]');
+
+            const currentIndex = (track: HTMLElement) =>
+                Math.round(track.scrollLeft / track.clientWidth);
+
+            const goTo = (track: HTMLElement, index: number, behavior: ScrollBehavior = 'smooth') => {
+                const count = track.children.length;
+                // Le modulo permet de boucler de la dernière photo à la première
+                track.scrollTo({ left: ((index + count) % count) * track.clientWidth, behavior });
+            };
+
+            const step = (track: HTMLElement, direction: number) =>
+                goTo(track, currentIndex(track) + direction);
+
+            // Met à jour le compteur, que l'on défile au doigt, à la souris ou au clavier
+            [cardTrack, fullTrack].forEach((track) => {
+                const counter = track.parentElement!.querySelector('[data-counter]');
+                track.addEventListener('scroll', () => {
+                    if (counter && track.clientWidth) {
+                        counter.textContent = `${currentIndex(track) + 1} / ${track.children.length}`;
+                    }
+                });
+            });
+
+            this.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((button) => {
+                const track = button.parentElement!.querySelector<HTMLElement>('[data-track]')!;
+                button.addEventListener('click', () => step(track, Number(button.dataset.step)));
+            });
+
+            this.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    dialog.showModal();
+                    goTo(fullTrack, Number(button.dataset.open), 'instant');
+                });
+            });
+
+            this.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+
+            // La touche Échap est déjà gérée par <dialog>
+            dialog.addEventListener('keydown', (event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                step(fullTrack, event.key === 'ArrowLeft' ? -1 : 1);
+            });
+
+            // En fermant, la card affiche la dernière photo consultée
+            let lastIndex = 0;
+            fullTrack.addEventListener('scroll', () => {
+                if (fullTrack.clientWidth) lastIndex = currentIndex(fullTrack);
+            });
+            dialog.addEventListener('close', () => goTo(cardTrack, lastIndex, 'instant'));
+        }
+    }
+
+    customElements.define('card-gallery', CardGallery);
+</script>
+
+<style>
+    card-gallery {
+        display: block;
+    }
+    .viewer {
+        position: relative;
+    }
+    .track {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+    .slide {
+        flex: 0 0 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+    }
+    button {
+        border: 0;
+        padding: 0;
+        background: none;
+        cursor: pointer;
+    }
+    button:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: -2px;
+    }
+
+    /* Galerie dans la card */
+    .track button.slide {
+        cursor: zoom-in;
+    }
+    .slide img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.91;
+        object-fit: cover;
+    }
+    card-gallery > .viewer {
+        overflow: hidden;
+        border-radius: 0 0 0.5rem 0.5rem;
+    }
+
+    .nav,
+    .close {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        background-color: rgb(0 0 0 / 0.6);
+        color: #fff;
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+    .nav {
+        top: 50%;
+        translate: 0 -50%;
+    }
+    .prev {
+        left: 0.5rem;
+    }
+    .next {
+        right: 0.5rem;
+    }
+    .counter {
+        position: absolute;
+        bottom: 0.5rem;
+        left: 50%;
+        translate: -50% 0;
+        padding: 0.125rem 0.75rem;
+        border-radius: 1rem;
+        background-color: rgb(0 0 0 / 0.6);
+        color: #fff;
+        font-family: 'Nunito', sans-serif;
+        font-size: var(--step--1);
+        white-space: nowrap;
+    }
+
+    /* Plein écran */
+    dialog {
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background-color: rgb(0 0 0 / 0.95);
+    }
+    dialog .viewer,
+    dialog .track,
+    dialog .slide {
+        height: 100%;
+    }
+    dialog .slide img {
+        height: 100%;
+        aspect-ratio: auto;
+        object-fit: contain;
+    }
+    .close {
+        top: 1rem;
+        right: 1rem;
+    }
+
+    /* Bloque le défilement de la page derrière le plein écran */
+    :global(html:has(card-gallery dialog[open])) {
+        overflow: hidden;
+    }
+</style>
