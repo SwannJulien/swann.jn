@@ -14,7 +14,7 @@ const booksnapGallery =  booksnapImage;
 ---
 <Layout>
 	<div class="container">
-        <h2>{t('projects.intro')}</h2>
+        <h1 set:html={t('projects.title')} />
         <p>{t('projects.p1')}</p>
         <p>{t('projects.p2')}</p>
 	</div>
@@ -52,6 +52,15 @@ const booksnapGallery =  booksnapImage;
 			margin-inline: auto;
 			max-width: 60%;
 		}
+	}
+    h1 {
+		font-family: 'Lora', serif;
+		font-size: var(--step-5);
+		font-weight: 500;
+	}
+	/* :global because the span comes from set:html and is not scoped */
+	h1 :global(span) {
+		color: var(--color-accent);
 	}
     h2 {
         font-family: 'Nunito', sans-serif;
