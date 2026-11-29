@@ -38,7 +38,10 @@ const pathWithoutLocale = Astro.url.pathname.replace(new RegExp(`^/${currentLang
                     </button>
                     <div class="accent-dropdown" class="dropdown-menu">
                         <p>Pick accent color</p>
-                       <input type="color" id="colorInput" value="#FF00F2" class="color-picker" />
+                        <div class="picker-row">
+                            <span class="swatch" aria-hidden="true"></span>
+                            <input type="range" id="hueInput" class="hue" min="0" max="359" step="1" value="330" aria-label="Accent hue" />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -69,18 +72,17 @@ const pathWithoutLocale = Astro.url.pathname.replace(new RegExp(`^/${currentLang
         }
     });
 
-    const colorInput = document.getElementById('colorInput');
-    if (colorInput instanceof HTMLInputElement) {
-        const savedColor = localStorage.getItem('accent-color');
-        if (savedColor) {
-            colorInput.value = savedColor;
-            document.documentElement.style.setProperty('--color-accent', savedColor);
+    const hueInput = document.getElementById('hueInput');
+    if (hueInput instanceof HTMLInputElement) {
+        const savedHue = sessionStorage.getItem('accent-hue');
+        if (savedHue) {
+            hueInput.value = savedHue;
+            document.documentElement.style.setProperty('--accent-h', savedHue);
         }
 
-        colorInput.addEventListener('input', () => {
-            const color = colorInput.value;
-            document.documentElement.style.setProperty('--color-accent', color);
-            localStorage.setItem('accent-color', color);
+        hueInput.addEventListener('input', () => {
+            document.documentElement.style.setProperty('--accent-h', hueInput.value);
+            sessionStorage.setItem('accent-hue', hueInput.value);
         });
     }
 
@@ -216,8 +218,8 @@ const pathWithoutLocale = Astro.url.pathname.replace(new RegExp(`^/${currentLang
 
     .accent-dropdown.show {
         display: flex;
-        gap: 1rem;
-        justify-content: center;
+        flex-direction: column;
+        gap: 0.75rem;
     }
 
     .accent-dropdown {
@@ -241,24 +243,54 @@ const pathWithoutLocale = Astro.url.pathname.replace(new RegExp(`^/${currentLang
         padding: 0;
     }
 
-    [type="color"] {
-        border: none;
+    .picker-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .swatch {
+        flex: none;
+        width: 2rem;
+        height: 2rem;
         border-radius: 8px;
-        padding: 0;
+        background-color: var(--color-accent);
+        box-shadow: 0 0 14px -2px var(--color-accent);
+    }
+
+    .hue {
+        appearance: none;
+        width: 12rem;
+        height: 0.75rem;
+        margin: 0;
+        border-radius: 1rem;
         cursor: pointer;
-        
-        &::-webkit-color-swatch-wrapper {
-            padding: 0;
+        background: linear-gradient(to right in oklch longer hue,
+            oklch(var(--accent-l) var(--accent-c) 0), oklch(var(--accent-l) var(--accent-c) 359.9));
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 3px solid var(--color-secondary);
+            border-radius: 50%;
+            background-color: var(--color-accent);
+            box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
         }
-        
-        &::-webkit-color-swatch {
-            border: 0;
-            border-radius: 8px
+
+        &::-moz-range-thumb {
+            box-sizing: border-box;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 3px solid var(--color-secondary);
+            border-radius: 50%;
+            background-color: var(--color-accent);
+            box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
         }
-        
-        &::-moz-color-swatch {
-            border: 0;
-            border-radius: 8px
+
+        &:focus-visible {
+            outline: 2px solid var(--color-secondary);
+            outline-offset: 4px;
         }
     }
 

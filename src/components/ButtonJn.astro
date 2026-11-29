@@ -11,15 +11,18 @@ const { class: className, ...rest } = Astro.props;
     font-family: 'Nunito', sans-serif;
     font-size: var(--step-1);
     color: var(--color-secondary);
-    background-color: transparent;
-    border: 2px solid var(--color-accent);
+    background:
+      linear-gradient(var(--background-color), var(--background-color)) padding-box,
+      var(--gradient-accent) border-box;
+    border: 2px solid transparent;
     border-radius: 40px;
     width: 5em;
     height: 3em;
+    transition: box-shadow 0.3s;
   }
 
   button:hover {
-    background-color: var(--color-accent);
-    border: 2px solid var(--color-secondary);
+    background: var(--gradient-accent) border-box;
+    box-shadow: 0 8px 30px -8px color-mix(in oklch, var(--color-accent) 60%, transparent);
   }
 </style>

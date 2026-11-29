@@ -10,21 +10,20 @@ interface Props {
 const { images } = Astro.props;
 const t = useTranslations(Astro.currentLocale);
 const hasMany = images.length > 1;
+const fan = [
+    { index: 1, position: 'left' },
+    { index: 2, position: 'right' },
+    { index: 0, position: 'center' },
+].filter(({ index }) => index < images.length);
 ---
 <card-gallery>
-    <div class="viewer">
-        <div class="track" data-track>
-            {images.map(({ src, alt }, index) => (
-                <button type="button" class="slide" data-open={index} aria-label={`${t('gallery.open')} : ${alt}`}>
-                    <Image src={src} alt={alt} width={800} />
-                </button>
-            ))}
-        </div>
-        {hasMany && (
-            <button type="button" class="nav prev" data-step="-1" aria-label={t('gallery.prev')}>‹</button>
-            <button type="button" class="nav next" data-step="1" aria-label={t('gallery.next')}>›</button>
-            <span class="counter" data-counter>1 / {images.length}</span>
-        )}
+    <div class="fan">
+        {fan.map(({ index, position }) => (
+            <button type="button" class={`window ${position}`} data-open={index} aria-label={`${t('gallery.open')} : ${images[index].alt}`}>
+                <span class="bar" aria-hidden="true"><i></i><i></i><i></i></span>
+                <Image src={images[index].src} alt={images[index].alt} width={600} />
+            </button>
+        ))}
     </div>
 
     <dialog>
@@ -50,7 +49,7 @@ const hasMany = images.length > 1;
     class CardGallery extends HTMLElement {
         connectedCallback() {
             const dialog = this.querySelector('dialog')!;
-            const [cardTrack, fullTrack] = this.querySelectorAll<HTMLElement>('[data-track]');
+            const fullTrack = this.querySelector<HTMLElement>('[data-track]')!;
 
             const currentIndex = (track: HTMLElement) =>
                 Math.round(track.scrollLeft / track.clientWidth);
@@ -65,13 +64,11 @@ const hasMany = images.length > 1;
                 goTo(track, currentIndex(track) + direction);
 
             // Met à jour le compteur, que l'on défile au doigt, à la souris ou au clavier
-            [cardTrack, fullTrack].forEach((track) => {
-                const counter = track.parentElement!.querySelector('[data-counter]');
-                track.addEventListener('scroll', () => {
-                    if (counter && track.clientWidth) {
-                        counter.textContent = `${currentIndex(track) + 1} / ${track.children.length}`;
-                    }
-                });
+            const counter = this.querySelector('[data-counter]');
+            fullTrack.addEventListener('scroll', () => {
+                if (counter && fullTrack.clientWidth) {
+                    counter.textContent = `${currentIndex(fullTrack) + 1} / ${fullTrack.children.length}`;
+                }
             });
 
             this.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((button) => {
@@ -95,12 +92,6 @@ const hasMany = images.length > 1;
                 step(fullTrack, event.key === 'ArrowLeft' ? -1 : 1);
             });
 
-            // En fermant, la card affiche la dernière photo consultée
-            let lastIndex = 0;
-            fullTrack.addEventListener('scroll', () => {
-                if (fullTrack.clientWidth) lastIndex = currentIndex(fullTrack);
-            });
-            dialog.addEventListener('close', () => goTo(cardTrack, lastIndex, 'instant'));
         }
     }
 
@@ -136,20 +127,96 @@ const hasMany = images.length > 1;
         outline-offset: -2px;
     }
 
-    /* Galerie dans la card */
-    .track button.slide {
-        cursor: zoom-in;
+    .fan {
+        position: relative;
+        height: 190px;
+        margin-top: 0.5rem;
+        background: radial-gradient(ellipse at 50% 120%,
+            color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 70%);
     }
-    .slide img {
+    .window {
+        position: absolute;
+        top: 28px;
+        left: 14%;
+        width: 72%;
+        overflow: hidden;
+        border: 1px solid var(--color-border);
+        border-radius: 0.4rem;
+        background-color: #0e0e0e;
+        box-shadow: 0 12px 30px rgb(0 0 0 / 0.55);
+        cursor: zoom-in;
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s;
+    }
+    .window:hover,
+    .window:focus-visible {
+        z-index: 1;
+        box-shadow: 0 0 0 1px var(--color-accent), 0 16px 40px rgb(0 0 0 / 0.6);
+    }
+    .window:focus-visible {
+        outline-offset: 2px;
+    }
+    .bar {
+        display: flex;
+        gap: 0.3rem;
+        padding: 0.35rem 0.5rem;
+        background-color: #222;
+    }
+    .bar i {
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 50%;
+        background-color: #444;
+        transition: background-color 0.3s;
+    }
+    .window img {
         display: block;
         width: 100%;
         height: auto;
-        aspect-ratio: 1.91;
+        aspect-ratio: 1.6;
         object-fit: cover;
+        object-position: top;
     }
-    card-gallery > .viewer {
-        overflow: hidden;
-        border-radius: 0 0 0.5rem 0.5rem;
+
+    /* Au repos : éventail resserré */
+    .left {
+        transform: rotate(-8deg) translate(-18%, 10px);
+    }
+    .right {
+        transform: rotate(7deg) translate(18%, 8px);
+    }
+
+    /* Éventail ouvert : survol de la card, focus clavier, ou écran tactile (pas de survol) */
+    :global(:hover) > card-gallery .left,
+    .fan:focus-within .left {
+        transform: rotate(-12deg) translate(-30%, -4px);
+    }
+    :global(:hover) > card-gallery .right,
+    .fan:focus-within .right {
+        transform: rotate(11deg) translate(30%, -4px);
+    }
+    :global(:hover) > card-gallery .center,
+    .fan:focus-within .center {
+        transform: translateY(-16px);
+    }
+    :global(:hover) > card-gallery .bar i:nth-child(1) { background-color: #ff5f57; }
+    :global(:hover) > card-gallery .bar i:nth-child(2) { background-color: #febc2e; }
+    :global(:hover) > card-gallery .bar i:nth-child(3) { background-color: #28c840; }
+
+    @media (hover: none) {
+        .left {
+            transform: rotate(-10deg) translate(-24%, 4px);
+        }
+        .right {
+            transform: rotate(9deg) translate(24%, 2px);
+        }
+        .center {
+            transform: translateY(-8px);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .window {
+            transition: none;
+        }
     }
 
     .nav,
@@ -206,8 +273,9 @@ const hasMany = images.length > 1;
         height: 100%;
     }
     dialog .slide img {
+        display: block;
+        width: 100%;
         height: 100%;
-        aspect-ratio: auto;
         object-fit: contain;
     }
     .close {

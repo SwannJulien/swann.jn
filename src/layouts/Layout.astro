@@ -19,6 +19,13 @@ const currentLang = Astro.currentLocale || "fr";
 		<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
 		<meta name="generator" content={Astro.generator} />
 		<title>Swann.jn</title>
+		<!-- Applique la teinte d'accent choisie avant le premier affichage, pour éviter un flash du magenta par défaut -->
+		<script is:inline>
+			try {
+				const hue = sessionStorage.getItem('accent-hue');
+				if (hue) document.documentElement.style.setProperty('--accent-h', hue);
+			} catch {}
+		</script>
 	</head>
 	<body>
 		<header>

@@ -78,13 +78,14 @@ const booksnapGallery =  booksnapImage;
         font-family: Nunito, sans-serif;
         font-size: var(--step-0);
         font-weight: 600;
-        color: var(--color-accent);
+        background: var(--gradient-accent);
+        background-clip: text;
+        color: transparent;
     }
     a::before {
         content: '>>>';
         display: none;
         margin-right: 0.5rem;
-        color: var(--color-accent);
     }
     a:hover:before {
         display: inline-block;
@@ -99,19 +100,32 @@ const booksnapGallery =  booksnapImage;
     article {
         display: flex;
         flex-direction: column;
-        background-color: var(--color-secondary);
+        overflow: hidden;
+        border: 1px solid transparent;
         border-radius: 0.5rem;
+        background:
+            linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+            linear-gradient(135deg, var(--color-accent), var(--accent-2) 50%, var(--color-border) 80%) border-box;
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    article:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 40px -10px color-mix(in oklch, var(--color-accent) 50%, transparent);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        article:hover {
+            transform: none;
+        }
     }
     article h3 {
         font-family: 'Nunito', sans-serif;
         font-size: var(--step-2);
         font-weight: 600;
-        color: var(--background-color);
+        color: var(--color-secondary);
         margin-bottom: 0.5rem;
         margin-top: .5rem;
     }
     article p {
-        color: #404040;
         margin-bottom: 2rem;
     }
     .card-content {
