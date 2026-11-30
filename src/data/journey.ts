@@ -1,7 +1,7 @@
 /**
- * Parcours affiché sur la page changelog, sous forme de graphe git.
+ * Parcours affiché sur la page journey, sous forme de graphe git.
  * `main` est le fil du temps : il ne porte aucune étape, il reçoit seulement les merges des branches.
- * Les textes (titre, organisation, paragraphe) sont dans src/i18n/ui.ts sous `changelog.<id>.*`.
+ * Les textes (titre, organisation, paragraphe) sont dans src/i18n/ui.ts sous `journey.<id>.*`.
  */
 
 export const branches = {
