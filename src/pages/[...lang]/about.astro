@@ -11,7 +11,7 @@ const paragraphs = ['about.p1', 'about.p2', 'about.p3', 'about.p4', 'about.p5', 
 
 <Layout>
 	<div class="container">
-		<h1>{t('nav.about')}</h1>
+		<h1 set:html={t('about.title')} />
 		{paragraphs.map((key) => <p set:html={t(key)} />)}
 	</div>	
 </Layout>
@@ -26,9 +26,13 @@ const paragraphs = ['about.p1', 'about.p2', 'about.p3', 'about.p4', 'about.p5', 
 		}
 	}
 	h1 {
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-3);
+		font-family: 'Lora', serif;
+		font-size: var(--step-5);
 		font-weight: 500;
+	}
+	/* :global because the span comes from set:html and is not scoped */
+	h1 :global(span) {
+		color: var(--color-accent);
 	}
 
 	p {

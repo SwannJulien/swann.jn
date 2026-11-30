@@ -15,7 +15,7 @@ const booksnapGallery =  booksnapImage;
 <Layout>
 	<div class="container">
         <h1 set:html={t('projects.title')} />
-        <p>{t('projects.p1')}</p>
+        <p class="subtitle">{t('projects.subtitle')}</p>
 	</div>
     <div class="card-container">
         <article>
@@ -75,6 +75,12 @@ const booksnapGallery =  booksnapImage;
         text-align: justify;
         margin-bottom: 0;
     }
+    .subtitle {
+		margin-top: 1.5em;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-2);
+		color: var(--color-primary);
+	}
     a {
         display: flex;
         justify-content: center;

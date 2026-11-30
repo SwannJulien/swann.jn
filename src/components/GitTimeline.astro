@@ -1,5 +1,5 @@
 ---
-import { branches, entries, families, shortHash, type BranchId } from '../data/changelog';
+import { branches, entries, families, shortHash, type BranchId } from '../data/journey';
 import { useTranslations } from '../i18n/utils';
 
 const t = useTranslations(Astro.currentLocale);
@@ -14,8 +14,8 @@ const headBranch = (Object.keys(branches) as BranchId[]).find((id) => !entries.s
 const headId = entries.findLast((e) => e.kind === 'commit' && e.branch === headBranch)!.id;
 ---
 <div class="legend">
-    <span style="--c: var(--b-main)">main · {t('changelog.legend.main')}</span>
-    {families.map((family) => <span style={`--c: var(--b-${family})`}>{t(`changelog.legend.${family}`)}</span>)}
+    <span style="--c: var(--b-main)">main · {t('journey.legend.main')}</span>
+    {families.map((family) => <span style={`--c: var(--b-${family})`}>{t(`journey.legend.${family}`)}</span>)}
 </div>
 
 <git-timeline>
@@ -52,9 +52,9 @@ const headId = entries.findLast((e) => e.kind === 'commit' && e.branch === headB
                             <span class="ctype">{branch.type}</span>
                         </p>
                         <p class="year-in">{entry.year}</p>
-                        <h3>{t(`changelog.${entry.id}.title`)}</h3>
-                        <p class="org">{t(`changelog.${entry.id}.org`)}</p>
-                        <p class="desc">{t(`changelog.${entry.id}.desc`)}</p>
+                        <h3>{t(`journey.${entry.id}.title`)}</h3>
+                        <p class="org">{t(`journey.${entry.id}.org`)}</p>
+                        <p class="desc">{t(`journey.${entry.id}.desc`)}</p>
                         {firstCommitOf.get(entry.branch) === entry.id && <code class="cmd">git checkout -b {branch.name}</code>}
                     </article>
                 </li>
