@@ -1,0 +1,530 @@
+---
+import { branches, entries, families, shortHash, type BranchId } from '../data/changelog';
+import { useTranslations } from '../i18n/utils';
+
+const t = useTranslations(Astro.currentLocale);
+
+// Le premier commit de chaque branche affiche la commande `git checkout -b`
+const firstCommitOf = new Map<string, string>();
+for (const entry of entries) {
+    if (entry.kind === 'commit' && !firstCommitOf.has(entry.branch)) firstCommitOf.set(entry.branch, entry.id);
+}
+// HEAD = dernier commit de la branche qui n'a jamais été mergée
+const headBranch = (Object.keys(branches) as BranchId[]).find((id) => !entries.some((e) => e.kind === 'merge' && e.branch === id))!;
+const headId = entries.findLast((e) => e.kind === 'commit' && e.branch === headBranch)!.id;
+---
+<div class="legend">
+    <span style="--c: var(--b-main)">main · {t('changelog.legend.main')}</span>
+    {families.map((family) => <span style={`--c: var(--b-${family})`}>{t(`changelog.legend.${family}`)}</span>)}
+</div>
+
+<git-timeline>
+    <svg class="graph" aria-hidden="true"></svg>
+    <div class="cap cap-top"><span data-root>$ git init</span></div>
+    <ol>
+        {entries.map((entry) => {
+            const branch = branches[entry.branch];
+            const side = branch.lane < 0 ? 'left' : 'right';
+            const style = `--c: var(--b-${branch.family})`;
+            const data = { 'data-id': entry.id, 'data-branch': entry.branch, 'data-lane': branch.lane, 'data-kind': entry.kind };
+
+            if (entry.kind === 'merge') return (
+                <li class={`row merge ${side}`} style={style} {...data}>
+                    <span class="g"></span>
+                    <span class="side-year">{entry.year}</span>
+                    <p class="merge-label">
+                        <span class="hash">{shortHash(entry.id)}</span>
+                        <span class="vtag">{entry.tag}</span>
+                        <span>Merge <span class="branch-name">{branch.name}</span> → main</span>
+                    </p>
+                </li>
+            );
+
+            return (
+                <li class={`row ${side}`} style={style} {...data}>
+                    <span class="g"></span>
+                    <span class="side-year" aria-hidden="true">{entry.year}</span>
+                    <article class="card">
+                        <p class="meta">
+                            <span class="hash">{shortHash(entry.id)}</span>
+                            {entry.id === headId && <span class="vtag head">HEAD</span>}
+                            <span class="branch">{branch.name}</span>
+                            <span class="ctype">{branch.type}</span>
+                        </p>
+                        <p class="year-in">{entry.year}</p>
+                        <h3>{t(`changelog.${entry.id}.title`)}</h3>
+                        <p class="org">{t(`changelog.${entry.id}.org`)}</p>
+                        <p class="desc">{t(`changelog.${entry.id}.desc`)}</p>
+                        {firstCommitOf.get(entry.branch) === entry.id && <code class="cmd">git checkout -b {branch.name}</code>}
+                    </article>
+                </li>
+            );
+        })}
+    </ol>
+    <div class="cap cap-bottom"><span class="head" data-head>HEAD → {branches[headBranch].name}</span></div>
+</git-timeline>
+
+<script>
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const FORK = 50; // hauteur des courbes de fork et de merge
+
+    class GitTimeline extends HTMLElement {
+        private svg!: SVGSVGElement;
+        private rows: HTMLElement[] = [];
+        private points = new Map<HTMLElement, { y: number; dot: SVGCircleElement; link: SVGLineElement; color: string }>();
+        private fill?: SVGRectElement;
+        private reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        connectedCallback() {
+            this.svg = this.querySelector('svg')!;
+            this.rows = [...this.querySelectorAll<HTMLElement>('.row')];
+            // Le contenu reste visible sans JS : on ne le masque qu'une fois le script chargé
+            this.dataset.ready = '';
+
+            const io = new IntersectionObserver((items) => items.forEach((item) => {
+                if (!item.isIntersecting) return;
+                item.target.classList.add('is-visible');
+                io.unobserve(item.target);
+            }), { rootMargin: '0px 0px -12% 0px', threshold: 0.1 });
+            this.rows.forEach((row) => io.observe(row));
+
+            // Redessine dès que la hauteur change (polices, redimensionnement…)
+            new ResizeObserver(() => this.draw()).observe(this);
+            addEventListener('scroll', () => this.update(), { passive: true });
+        }
+
+        private draw() {
+            const box = this.getBoundingClientRect();
+            const lane = parseFloat(getComputedStyle(this).getPropertyValue('--lane'));
+            const gutter = this.rows[0].querySelector('.g')!.getBoundingClientRect();
+            const x0 = gutter.left - box.left + gutter.width / 2;
+            const xOf = (row: HTMLElement) => row.dataset.kind === 'merge' ? x0 : x0 + Number(row.dataset.lane) * lane;
+            const yOf = (row: HTMLElement) => row.getBoundingClientRect().top - box.top + (row.dataset.kind === 'merge' ? 14 : 34);
+            const midY = (el: Element) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - box.top; };
+            const rootY = midY(this.querySelector('[data-root]')!) + 14;
+            const headY = midY(this.querySelector('[data-head]')!) - 14;
+            const colorOf = (row: HTMLElement) => row.dataset.kind === 'merge' ? 'var(--b-main)' : 'var(--c)';
+
+            // Chemins : main, puis une branche = fork au-dessus de son premier commit, merge (ou HEAD) en dessous du dernier
+            const paths: { d: string; color: string }[] = [{ d: `M${x0},${rootY}L${x0},${headY}`, color: 'var(--b-main)' }];
+            const byBranch = new Map<string, HTMLElement[]>();
+            for (const row of this.rows) {
+                const branch = row.dataset.branch!;
+                byBranch.set(branch, [...(byBranch.get(branch) ?? []), row]);
+            }
+            for (const rows of byBranch.values()) {
+                const commits = rows.filter((row) => row.dataset.kind === 'commit');
+                const merge = rows.find((row) => row.dataset.kind === 'merge');
+                const x = xOf(commits[0]);
+                const start = yOf(commits[0]);
+                const end = merge ? yOf(merge) : headY;
+                const d = `M${x0},${start - FORK}C${x0},${start - FORK * 0.45} ${x},${start - FORK * 0.55} ${x},${start}`
+                    + `L${x},${end - FORK}C${x},${end - FORK * 0.45} ${x0},${end - FORK * 0.55} ${x0},${end}`;
+                // var(--c) plutôt qu'une couleur calculée : le graphe suit le sélecteur de teinte en direct
+                paths.push({ d, color: `var(--c); ${commits[0].style.cssText}` });
+            }
+
+            const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) => {
+                const node = document.createElementNS(SVG_NS, tag);
+                for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+                parent.append(node);
+                return node;
+            };
+
+            this.svg.replaceChildren();
+            this.svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+            const clip = el('clipPath', { id: 'git-timeline-fill' }, el('defs', {}, this.svg));
+            this.fill = el('rect', { x: -50, y: 0, width: box.width + 100, height: 0 }, clip);
+            // Deux couches : le graphe en filigrane, et sa version colorée révélée au scroll
+            const dim = el('g', { class: 'paths dim' }, this.svg);
+            const lit = el('g', { class: 'paths', 'clip-path': 'url(#git-timeline-fill)' }, this.svg);
+            for (const { d, color } of paths) {
+                el('path', { d, style: `stroke: ${color}` }, dim);
+                el('path', { d, style: `stroke: ${color}` }, lit);
+            }
+
+            const links = el('g', {}, this.svg);
+            const dots = el('g', {}, this.svg);
+            const isStacked = matchMedia('(max-width: 760px)').matches;
+            const headRow = this.querySelector('.vtag.head')?.closest('.row');
+            this.points.clear();
+            for (const row of this.rows) {
+                const x = xOf(row), y = yOf(row);
+                const color = colorOf(row);
+                const toLeft = row.classList.contains('left') && !isStacked;
+                const edge = toLeft ? gutter.left - box.left : gutter.right - box.left;
+                const link = el('line', { class: 'link', x1: x, y1: y, x2: edge, y2: y, style: `stroke: ${color}` }, links);
+                const style = `stroke: ${color}; ${row.style.cssText}`;
+                if (row.dataset.kind === 'merge') el('circle', { cx: x, cy: y, r: 11, class: 'ring', style }, dots);
+                if (row === headRow) {
+                    el('circle', { cx: x, cy: y, r: 12, class: 'pulse', style: `fill: ${color}; ${row.style.cssText}` }, dots);
+                }
+                const dot = el('circle', { cx: x, cy: y, r: 6, class: 'dot', style }, dots);
+                this.points.set(row, { y, dot, link, color });
+            }
+            this.update();
+        }
+
+        /** Avance le remplissage du graphe jusqu'à ~60 % de la hauteur d'écran, et allume ce qui est passé */
+        private update() {
+            if (!this.fill) return;
+            const box = this.getBoundingClientRect();
+            // En bas de page, on accélère pour que la ligne atteigne HEAD
+            const remaining = document.documentElement.scrollHeight - (scrollY + innerHeight);
+            const boost = Math.max(0, innerHeight * 0.4 - remaining);
+            const line = this.reduceMotion ? Infinity : innerHeight * 0.62 - box.top + boost;
+            this.fill.setAttribute('height', String(Math.max(0, Math.min(box.height, line))));
+            for (const [row, { y, dot, link, color }] of this.points) {
+                const passed = y <= line;
+                row.classList.toggle('lit', passed);
+                dot.style.fill = passed ? color : 'var(--background-color)';
+                link.classList.toggle('on', passed);
+            }
+        }
+    }
+
+    customElements.define('git-timeline', GitTimeline);
+</script>
+
+<style>
+    .legend,
+    git-timeline {
+        /* main = le fil du temps, neutre ; une couleur par famille de branches, dérivée de l'accent */
+        --b-main: var(--color-tertiary);
+        --b-pro: var(--color-accent);
+        --b-edu: var(--accent-2);
+        --b-trip: oklch(from var(--color-accent) 0.78 0.14 calc(h + 150));
+        --b-dev: oklch(from var(--color-accent) 0.75 0.16 calc(h + 220));
+        --mono: 'JetBrains Mono', ui-monospace, monospace;
+        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --lane: 38px;
+        --graph-w: 150px;
+        @media (max-width: 760px) {
+            --lane: 18px;
+            --graph-w: 64px;
+        }
+    }
+    .legend {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        margin-bottom: 3rem;
+        font-family: var(--mono);
+        font-size: var(--step--1);
+        color: var(--color-primary);
+    }
+    .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .legend span::before {
+        content: '';
+        width: 0.7rem;
+        height: 0.7rem;
+        border-radius: 50%;
+        background: var(--c);
+    }
+
+    git-timeline {
+        display: block;
+        position: relative;
+        max-width: 72rem;
+        margin: 0 auto;
+        padding-bottom: 4rem;
+        font-family: 'Nunito', sans-serif;
+        color: var(--color-primary);
+    }
+    ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    p {
+        margin: 0;
+    }
+    .graph {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+    }
+    .graph :global(.paths) {
+        fill: none;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+    }
+    .graph :global(.dim) {
+        opacity: 0.16;
+    }
+    .graph :global(.link) {
+        stroke-width: 1;
+        stroke-dasharray: 3 4;
+        opacity: 0;
+        transition: opacity 0.5s 0.2s;
+    }
+    .graph :global(.link.on) {
+        opacity: 0.45;
+    }
+    .graph :global(.dot) {
+        stroke-width: 2.5;
+        fill: var(--background-color);
+        transition: fill 0.4s;
+    }
+    .graph :global(.ring) {
+        fill: none;
+        stroke-width: 1;
+        opacity: 0.4;
+    }
+    .graph :global(.pulse) {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: pulse 2.4s infinite;
+    }
+    @keyframes pulse {
+        from { transform: scale(0.7); opacity: 0.45; }
+        to { transform: scale(1.6); opacity: 0; }
+    }
+
+    .cap {
+        position: relative;
+        text-align: center;
+        font-family: var(--mono);
+        font-size: var(--step--1);
+        color: var(--color-tertiary);
+    }
+    .cap span {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+    }
+    .cap-top {
+        padding: 0.5rem 0 3.5rem;
+    }
+    .cap-bottom {
+        padding: 3.5rem 0 0.5rem;
+    }
+    .cap .head {
+        color: var(--background-color);
+        background: var(--gradient-accent);
+        border-radius: 0.3rem;
+    }
+
+    .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--graph-w) minmax(0, 1fr);
+        align-items: start;
+        margin-bottom: 2.5rem;
+    }
+    .g {
+        grid-column: 2;
+        grid-row: 1;
+        height: 1px;
+    }
+    .side-year {
+        grid-row: 1;
+        padding-top: 0.9rem;
+        font-family: 'Lora', serif;
+        font-size: var(--step-4);
+        line-height: 1;
+        color: var(--color-border);
+        transition: color 0.8s var(--ease);
+    }
+    .row.lit .side-year,
+    git-timeline:not([data-ready]) .side-year {
+        color: var(--color-secondary);
+    }
+    .row.left .side-year {
+        grid-column: 3;
+        padding-left: 0.5rem;
+    }
+    .row.right .side-year {
+        grid-column: 1;
+        padding-right: 0.5rem;
+        text-align: right;
+    }
+
+    .card {
+        grid-row: 1;
+        position: relative;
+        padding: 1.25rem 1.5rem 1.5rem;
+        border: 1px solid transparent;
+        border-radius: 0.5rem;
+        background:
+            linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+            linear-gradient(135deg, var(--c), color-mix(in oklch, var(--c) 30%, var(--color-border)) 55%, var(--color-border) 85%) border-box;
+        transition: opacity 0.7s var(--ease) 0.05s, transform 0.7s var(--ease) 0.05s;
+    }
+    .row.left .card {
+        grid-column: 1;
+    }
+    .row.right .card {
+        grid-column: 3;
+    }
+    git-timeline[data-ready] .row:not(.is-visible) .card {
+        opacity: 0;
+    }
+    git-timeline[data-ready] .row.left:not(.is-visible) .card {
+        transform: translateX(-3rem);
+    }
+    git-timeline[data-ready] .row.right:not(.is-visible) .card {
+        transform: translateX(3rem);
+    }
+
+    .meta,
+    .merge-label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.6rem;
+        font-family: var(--mono);
+        font-size: var(--step--1);
+    }
+    .hash {
+        color: #666;
+    }
+    .branch {
+        padding: 0.05rem 0.45rem;
+        border: 1px solid color-mix(in oklch, var(--c) 45%, transparent);
+        border-radius: 1rem;
+        color: var(--c);
+    }
+    .ctype,
+    .branch-name {
+        color: var(--c);
+    }
+    .ctype {
+        font-weight: 600;
+    }
+    .vtag {
+        padding: 0.05rem 0.45rem;
+        border-radius: 0.3rem;
+        background: var(--b-main);
+        color: var(--background-color);
+        font-weight: 600;
+    }
+    .vtag.head {
+        background: var(--gradient-accent);
+    }
+    .year-in {
+        display: none;
+        font-family: 'Lora', serif;
+        font-size: var(--step-2);
+        color: var(--color-secondary);
+    }
+    h3 {
+        margin: 0.6rem 0 0.15rem;
+        font-size: var(--step-2);
+        font-weight: 600;
+        color: var(--color-secondary);
+    }
+    .org {
+        font-size: var(--step-0);
+        font-weight: 600;
+        color: var(--color-tertiary);
+    }
+    .desc {
+        margin-top: 0.7rem;
+        font-size: var(--step-0);
+        line-height: 1.6;
+        text-align: justify;
+    }
+    .cmd {
+        display: block;
+        margin-top: 1rem;
+        padding: 0.45rem 0.7rem;
+        overflow-x: auto;
+        border-radius: 0.35rem;
+        background: var(--background-color);
+        font-family: var(--mono);
+        font-size: var(--step--1);
+        white-space: nowrap;
+        color: var(--color-tertiary);
+    }
+    .cmd::before {
+        content: '$ ';
+        color: var(--c);
+    }
+
+    /* Lignes de merge : compactes, sans carte */
+    .row.merge .side-year {
+        padding-top: 0.15rem;
+        font-size: var(--step-2);
+    }
+    .merge-label {
+        grid-row: 1;
+        padding-top: 0.15rem;
+        color: var(--color-tertiary);
+        transition: opacity 0.6s var(--ease);
+    }
+    .row.merge.left .merge-label {
+        grid-column: 1;
+        justify-content: flex-end;
+    }
+    .row.merge.right .merge-label {
+        grid-column: 3;
+    }
+    git-timeline[data-ready] .row.merge:not(.is-visible) .merge-label {
+        opacity: 0;
+    }
+
+    @media (max-width: 760px) {
+        .row {
+            grid-template-columns: var(--graph-w) minmax(0, 1fr);
+        }
+        .g {
+            grid-column: 1;
+        }
+        .row .card,
+        .row .merge-label {
+            grid-column: 2 !important;
+            justify-content: flex-start !important;
+        }
+        /* Même spécificité que les règles gauche/droite du desktop, pour les remplacer */
+        git-timeline[data-ready] .row.left:not(.is-visible) .card,
+        git-timeline[data-ready] .row.right:not(.is-visible) .card {
+            transform: translateY(1.5rem);
+        }
+        .side-year {
+            display: none;
+        }
+        .year-in {
+            display: block;
+            margin-top: 0.5rem;
+        }
+        h3 {
+            margin-top: 0.1rem;
+        }
+        .desc {
+            text-align: left;
+        }
+        .cmd {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        .cap {
+            padding-left: calc(var(--graph-w) + 0.25rem);
+            text-align: left;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .card,
+        .merge-label {
+            transition: none;
+        }
+        git-timeline[data-ready] .row:not(.is-visible) .card,
+        git-timeline[data-ready] .row.left:not(.is-visible) .card,
+        git-timeline[data-ready] .row.right:not(.is-visible) .card,
+        git-timeline[data-ready] .row.merge:not(.is-visible) .merge-label {
+            opacity: 1;
+            transform: none;
+        }
+        .graph :global(.pulse) {
+            animation: none;
+        }
+    }
+</style>
