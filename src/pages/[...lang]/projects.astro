@@ -4,6 +4,7 @@ import Layout from '../../layouts/Layout.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
 import CardGallery from '../../components/CardGallery.astro';
 import booksnapImage from '../../assets/img/booksnap/index.js';
+import frontendMentorImage from '../../assets/img/frontend-mentor/index.js';
 
 export const getStaticPaths = getLangPaths;
 const currentLang = Astro.currentLocale || "fr";
@@ -11,6 +12,7 @@ const t = useTranslations(Astro.currentLocale);
 
 // Ajouter ici les autres captures d'écran (après les avoir importées)
 const booksnapGallery =  booksnapImage;
+const frontendMentorGallery = frontendMentorImage;
 ---
 <Layout>
 	<div class="container">
@@ -39,6 +41,7 @@ const booksnapGallery =  booksnapImage;
                 <p>{t('projects.frontendMentor')}</p>
                 <a href="https://github.com/SwannJulien/frontend-mentor-challenges" target="_blank" rel="external">{t('projects.cta')}</a>
             </div>
+            <CardGallery images={frontendMentorGallery} />
         </article>
     </div>	
 </Layout>
@@ -111,9 +114,13 @@ const booksnapGallery =  booksnapImage;
         margin-top: 2rem;
         padding-bottom: 5rem;
     }
+    /* Subgrid : le texte (ligne 1) et la galerie (ligne 2) partagent les mêmes lignes
+       d'une carte à l'autre, donc les liens restent alignés même sans galerie */
     article {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        row-gap: 0;
         overflow: hidden;
         border: 1px solid transparent;
         border-radius: 0.5rem;
@@ -145,7 +152,6 @@ const booksnapGallery =  booksnapImage;
     .card-content {
         display: flex;
         flex-direction: column;
-        flex: 1;
         padding: 1.5rem;
     }
 </style>
