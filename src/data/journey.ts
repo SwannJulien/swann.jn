@@ -5,13 +5,13 @@
  */
 
 export const branches = {
-    europe:   { name: 'aventure/europe',        family: 'trip', lane: 1,  type: 'explore(life)' },
-    etudes:   { name: 'etudes/universite',      family: 'edu',  lane: -1, type: 'learn(edu)' },
-    commerce: { name: 'pro/commerce',           family: 'pro',  lane: -1, type: 'feat(pro)' },
-    amerique: { name: 'aventure/amerique',      family: 'trip', lane: 1,  type: 'explore(life)' },
-    tm:       { name: 'pro/tropical-millenium', family: 'pro',  lane: -1, type: 'feat(pro)' },
-    dev:      { name: 'feature/dev',            family: 'dev',  lane: 1,  type: 'build(dev)' },
-    tech:     { name: 'pro/tech',               family: 'pro',  lane: -1, type: 'feat(pro)' },
+    europe:   { name: 'aventure/europe',        family: 'trip', lane: 1 },
+    etudes:   { name: 'etudes/universite',      family: 'edu',  lane: -1 },
+    commerce: { name: 'pro/commerce',           family: 'pro',  lane: -1 },
+    amerique: { name: 'aventure/amerique',      family: 'trip', lane: 1 },
+    tm:       { name: 'pro/tropical-millenium', family: 'pro',  lane: -1 },
+    dev:      { name: 'feature/dev',            family: 'dev',  lane: 1 },
+    tech:     { name: 'pro/tech',               family: 'pro',  lane: -1 },
 } as const;
 
 export type BranchId = keyof typeof branches;
