@@ -1,0 +1,58 @@
+---
+import { getEntry, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
+import { defaultLang } from '../../i18n/ui';
+import { getLangPaths, toLang, useTranslations } from '../../i18n/utils';
+
+export const getStaticPaths = getLangPaths;
+
+const t = useTranslations(Astro.currentLocale);
+const lang = toLang(Astro.currentLocale);
+
+// Fall back to the default language when a translation is missing.
+const entry = (await getEntry('pages', `${lang}/about`)) ?? (await getEntry('pages', `${defaultLang}/about`));
+if (!entry) throw new Error(`Missing src/content/pages/${defaultLang}/about.md`);
+const { Content } = await render(entry);
+---
+
+<Layout>
+	<div class="container">
+		<PageTitle title={t('about.title')} subtitle={t('about.subtitle')} />
+		<div class="prose">
+			<Content />
+		</div>
+	</div>
+</Layout>
+
+<style>
+	.container {
+		margin-top: 6rem;
+		padding-bottom: 2rem;
+		/* Same font-size as the paragraphs so that `ch` matches their characters */
+		font-size: var(--step-1);
+		@media (min-width: 1024px) {
+			margin-inline: auto;
+			max-width: min(60%, 70ch);
+		}
+	}
+	.prose :global(p) {
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-1);
+		color: var(--color-primary);
+		text-align: justify;
+	}
+	.prose :global(p:first-child) {
+		margin-top: 5rem;
+	}
+	.prose :global(p:first-child)::first-letter {
+		float: left;
+		font-family: 'Lora', serif;
+		font-weight: 500;
+		font-size: 3.6em;
+		line-height: 0.8;
+		margin-top: 0.08em;
+		padding-right: 0.08em;
+		color: var(--color-accent);
+	}
+</style>

@@ -1,0 +1,32 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
+import { getLangPaths, useTranslations } from '../../i18n/utils';
+
+export const getStaticPaths = getLangPaths;
+
+const t = useTranslations(Astro.currentLocale);
+---
+
+<Layout>
+	<div class="container">
+		<PageTitle title={t('home.title')} subtitle={t('home.subtitle')} />
+	</div>	
+</Layout>
+
+<style>
+	.container {
+		margin-top: 6rem; 
+		
+		@media (min-width: 768px) {
+			margin-top: 8rem;
+			max-width: 80%;
+			margin-inline: auto;
+		}
+		@media (min-width: 1024px) {
+			margin-top: 10rem;
+			max-width: 65%;
+		}
+	}
+
+</style>

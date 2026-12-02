@@ -2,11 +2,13 @@
 import '../styles/global.css';
 import '../styles/design_system.css';
 import MenuButton from '../components/MenuButton.astro';
-import MenuScreen from '../components/MenuScreen.astro';
+
+const currentLang = Astro.currentLocale || "fr";
+
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={currentLang}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
@@ -14,16 +16,22 @@ import MenuScreen from '../components/MenuScreen.astro';
 		<link rel="icon" href="/favicon.ico" />
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 		<meta name="generator" content={Astro.generator} />
 		<title>Swann.jn</title>
+		<!-- Applique la teinte d'accent choisie avant le premier affichage, pour éviter un flash du magenta par défaut -->
+		<script is:inline>
+			try {
+				const hue = sessionStorage.getItem('accent-hue');
+				if (hue) document.documentElement.style.setProperty('--accent-h', hue);
+			} catch {}
+		</script>
 	</head>
 	<body>
 		<header>
 			<h1>Swann.<span>jn</span></h1>
 			<MenuButton/>
 		</header>
-		<MenuScreen/>
 		<div class="app-content">
 			<slot />
 		</div>
@@ -33,7 +41,7 @@ import MenuScreen from '../components/MenuScreen.astro';
 <style>
 	body {
 		margin: 0;
-		padding: 20px;
+		padding: 1.25rem;
 		background-color: var(--background-color);
 	}
 	header {

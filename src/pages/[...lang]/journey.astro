@@ -1,0 +1,26 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
+import GitTimeline from '../../components/GitTimeline.astro';
+import { getLangPaths, useTranslations } from '../../i18n/utils';
+
+export const getStaticPaths = getLangPaths;
+const t = useTranslations(Astro.currentLocale);
+---
+<Layout>
+	<div class="container">
+		<PageTitle title={t('journey.title')} subtitle={t('journey.subtitle')} />
+	</div>
+	<GitTimeline />
+</Layout>
+
+<style>
+	.container {
+		margin-top: 6rem;
+		padding-bottom: 2rem;
+		@media (min-width: 1024px) {
+			margin-inline: auto;
+			max-width: 60%;
+		}
+	}
+</style>

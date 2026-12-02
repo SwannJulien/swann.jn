@@ -1,6 +1,19 @@
+---
+import MenuScreen from './MenuScreen.astro';
+---
+
 <menu-button>
-  <button>Menu</button>
-  <p hidden> X </p>
+  <div class="hamburger-menu">
+    <svg
+      class="menu-icon" 
+      xmlns="http://www.w3.org/2000/svg" 
+      viewBox="0 0 24 24"
+    >
+      <path d="M3,18V16H21v2H3Zm0-5V11H21v2H3ZM3,8V6H21V8H3Z"/>
+    </svg> 
+  </div>
+  
+  <MenuScreen/>
 </menu-button>
 
 <script>
@@ -8,41 +21,33 @@
   class MenuButton extends HTMLElement {
     connectedCallback() {
 
-      const button = this.querySelector("button");
-      const paragraph = this.querySelector("p");
+      const menuButton = this.querySelector("svg");
+      const closeButton = this.querySelector(".close-button");
+      const menuScreen = this.querySelector("menu-screen");
+      const body = document.querySelector("body");
 
-      if (button === null || paragraph === null) {
+      if (menuButton === null || closeButton === null || menuScreen === null || body === null) {
         return;
       }
 
-        button.addEventListener("click", () => {
-          const menuScreen = document.querySelector("menu-screen");
-          const body = document.querySelector("body");
+      const openMenu = () => {
+        menuScreen.classList.add("is-open");
+        body.classList.add("menu-open");
+      };
 
-          if (menuScreen === null || body === null) {
-            return;
-          }
+      const closeMenu = () => {
+        menuScreen.classList.remove("is-open");
+        body.classList.remove("menu-open");
+      };
 
-          menuScreen.toggleAttribute("hidden");
-          body.classList.toggle("menu-open");
-          button.toggleAttribute("hidden");
-          paragraph.toggleAttribute("hidden");
-        });
+      menuButton.addEventListener("click", openMenu);
+      closeButton.addEventListener("click", closeMenu);
 
-        paragraph.addEventListener("click", () => {
-          const menuScreen = document.querySelector("menu-screen");
-          const body = document.querySelector("body");
-
-          if (menuScreen === null || body === null) {
-            return;
-          }
-
-          menuScreen.toggleAttribute("hidden");
-          body.classList.toggle("menu-open");
-          button.toggleAttribute("hidden");
-          paragraph.toggleAttribute("hidden");
-        });
-     
+      window.addEventListener("resize", () => {
+        if (window.innerWidth >= 768) {
+          closeMenu();
+        }
+      });
     }
   }
 
@@ -50,23 +55,16 @@
 </script>
 
 <style>
-  button {
-    cursor: pointer;
-    font-family: 'Nunito', sans-serif;
-    font-size: var(--step-1);
+ .menu-icon {
+    width: 40px;
     color: var(--color-secondary);
-    background-color: transparent;
-    border: 2px solid var(--color-accent);
-    border-radius: 11px;
-    width: 5em;
-    height: 2em;
+    fill: currentColor;
+    cursor: pointer;   
   }
 
-  p {
-    cursor: pointer;
-    font-family: 'Nunito', sans-serif;
-    font-size: var(--step-2);
-    color: var(--color-secondary);
-    margin: 0;
+  .hamburger-menu {
+    @media (min-width: 768px) {
+      display: none;
+    }
   }
 </style>

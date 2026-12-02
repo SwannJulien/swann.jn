@@ -1,0 +1,269 @@
+---
+import { getCollection, render } from 'astro:content';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import Layout from '../../../layouts/Layout.astro';
+import { defaultLang } from '../../../i18n/ui';
+import { toLang, useTranslations } from '../../../i18n/utils';
+import { getPosts, readingTime, splitId, type Post } from '../../../utils/blog';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('blog');
+	return posts.map((entry) => {
+		const { lang, slug } = splitId(entry.id);
+		return { params: { lang: lang === defaultLang ? undefined : lang, slug }, props: { entry } };
+	});
+}
+
+const { entry } = Astro.props as { entry: Post };
+const lang = toLang(splitId(entry.id).lang);
+const t = useTranslations(lang);
+const { Content } = await render(entry);
+
+// Previous = older post, next = newer post, in the same language.
+const posts = await getPosts(lang);
+const index = posts.findIndex((post) => post.id === entry.id);
+const newer = posts[index - 1];
+const older = posts[index + 1];
+
+const blogUrl = getRelativeLocaleUrl(lang, 'blog');
+const postUrl = (post: Post) => getRelativeLocaleUrl(lang, `blog/${splitId(post.id).slug}`);
+const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(entry.data.date);
+---
+
+<Layout>
+	<article class="container">
+		<a class="back" href={blogUrl}>
+			<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+			{t('blog.back')}
+		</a>
+
+		{entry.data.tags.length > 0 && (
+			<ul class="tags">
+				{entry.data.tags.map((tag) => (
+					<li><a href={`${blogUrl}?tag=${encodeURIComponent(tag)}`}>#{tag}</a></li>
+				))}
+			</ul>
+		)}
+		<h1>{entry.data.title}</h1>
+		<p class="lead">{entry.data.description}</p>
+		<p class="meta">
+			<time datetime={entry.data.date.toISOString().slice(0, 10)}>{date}</time>
+			· {t('blog.readingTime').replace('{n}', String(readingTime(entry.body)))}
+		</p>
+
+		<div class="prose">
+			<Content />
+		</div>
+
+		{(older || newer) && (
+			<nav class="pager" aria-label={t('blog.back')}>
+				{older && (
+					<a href={postUrl(older)}>
+						<span class="dir">← {t('blog.prev')}</span>
+						<span class="title">{older.data.title}</span>
+					</a>
+				)}
+				{newer && (
+					<a class="next" href={postUrl(newer)}>
+						<span class="dir">{t('blog.next')} →</span>
+						<span class="title">{newer.data.title}</span>
+					</a>
+				)}
+			</nav>
+		)}
+	</article>
+</Layout>
+
+<style>
+	.container {
+		margin-top: 4rem;
+		padding-bottom: 4rem;
+		/* Same font-size as the paragraphs so that `ch` matches their characters */
+		font-size: var(--step-1);
+		@media (min-width: 1024px) {
+			margin-inline: auto;
+			max-width: min(60%, 70ch);
+		}
+	}
+	a:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-0);
+		color: var(--color-primary);
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--color-secondary);
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 2.5rem;
+		list-style: none;
+	}
+	.tags a {
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		color: var(--color-accent);
+		text-decoration: none;
+	}
+	.tags a:hover {
+		color: var(--color-secondary);
+	}
+
+	h1 {
+		margin: 1rem 0 0;
+		font-family: 'Lora', serif;
+		font-size: var(--step-5);
+		font-weight: 500;
+		line-height: 1.12;
+	}
+	.lead {
+		margin: 1.25rem 0 0;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-2);
+		line-height: 1.5;
+		color: var(--color-tertiary);
+	}
+	.meta {
+		margin: 2rem 0 0;
+		padding: 1rem 0;
+		border-block: 1px solid var(--color-border);
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		color: var(--color-primary);
+	}
+
+	/* Markdown body */
+	.prose {
+		margin-top: 3.5rem;
+	}
+	.prose :global(p),
+	.prose :global(li) {
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-1);
+		line-height: 1.75;
+		color: var(--color-primary);
+	}
+	.prose :global(p) {
+		text-align: justify;
+		@media (max-width: 767px) {
+			text-align: left;
+		}
+	}
+	.prose :global(p:first-child)::first-letter {
+		float: left;
+		font-family: 'Lora', serif;
+		font-weight: 500;
+		font-size: 3.6em;
+		line-height: 0.8;
+		margin-top: 0.08em;
+		padding-right: 0.08em;
+		color: var(--color-accent);
+	}
+	.prose :global(h2),
+	.prose :global(h3) {
+		margin: 2.2em 0 0.8em;
+		font-family: 'Lora', serif;
+		font-weight: 500;
+	}
+	.prose :global(h2) {
+		font-size: var(--step-3);
+	}
+	.prose :global(h3) {
+		font-size: var(--step-2);
+	}
+	.prose :global(a) {
+		color: var(--color-accent);
+	}
+	.prose :global(a:hover) {
+		color: var(--color-secondary);
+	}
+	.prose :global(ul),
+	.prose :global(ol) {
+		margin: 0 0 1.4em;
+		padding-left: 1.4em;
+	}
+	.prose :global(li::marker) {
+		color: var(--color-accent);
+	}
+	.prose :global(blockquote) {
+		margin: 2em 0;
+		padding-left: 1.5rem;
+		border-left: 2px solid var(--color-accent);
+		font-style: italic;
+	}
+	.prose :global(:not(pre) > code) {
+		padding: 1px 6px;
+		border: 1px solid var(--color-border);
+		border-radius: 6px;
+		background-color: var(--color-surface);
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 0.85em;
+		color: var(--color-tertiary);
+	}
+	.prose :global(pre) {
+		margin: 0 0 1.6em;
+		padding: 1.5rem;
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+		overflow-x: auto;
+		font-size: var(--step--1);
+		line-height: 1.7;
+	}
+	.prose :global(pre code) {
+		font-family: 'JetBrains Mono', monospace;
+	}
+	.prose :global(img) {
+		max-width: 100%;
+		height: auto;
+		border-radius: 12px;
+	}
+
+	/* Previous / next */
+	.pager {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 4rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--color-border);
+	}
+	.pager a {
+		flex: 1 1 260px;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 1.5rem;
+		border: 1px solid var(--color-border);
+		border-radius: 14px;
+		text-decoration: none;
+		transition: border-color 0.2s;
+	}
+	.pager a:hover {
+		border-color: var(--color-accent);
+	}
+	.pager .next {
+		text-align: right;
+	}
+	.dir {
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		color: var(--color-primary);
+	}
+	.title {
+		font-family: 'Lora', serif;
+		font-size: var(--step-1);
+		color: var(--color-secondary);
+	}
+</style>
