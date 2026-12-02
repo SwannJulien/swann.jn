@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
 
 export const getStaticPaths = getLangPaths;
@@ -11,7 +12,7 @@ const paragraphs = ['about.p1', 'about.p2', 'about.p3', 'about.p4', 'about.p5', 
 
 <Layout>
 	<div class="container">
-		<h1 set:html={t('about.title')} />
+		<PageTitle title={t('about.title')} />
 		{paragraphs.map((key) => <p set:html={t(key)} />)}
 	</div>	
 </Layout>
@@ -20,26 +21,17 @@ const paragraphs = ['about.p1', 'about.p2', 'about.p3', 'about.p4', 'about.p5', 
 	.container {
 		margin-top: 6rem;
 		padding-bottom: 2rem;
+		/* Same font-size as the paragraphs so that `ch` matches their characters */
+		font-size: var(--step-1);
 		@media (min-width: 1024px) {
 			margin-inline: auto;
-			max-width: 60%;
+			max-width: min(60%, 70ch);
 		}
 	}
-	h1 {
-		font-family: 'Lora', serif;
-		font-size: var(--step-5);
-		font-weight: 500;
-	}
-	/* :global because the span comes from set:html and is not scoped */
-	h1 :global(span) {
-		color: var(--color-accent);
-	}
-
 	p {
 		font-family: 'Nunito', sans-serif;
 		font-size: var(--step-1);
 		color: var(--color-primary);
 		text-align: justify;
-		max-width: 60ch;
 	}
 </style>

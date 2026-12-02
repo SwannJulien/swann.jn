@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
 
 export const getStaticPaths = getLangPaths;
@@ -9,8 +10,7 @@ const t = useTranslations(Astro.currentLocale);
 
 <Layout>
 	<div class="container">
-		<h1 set:html={t('home.title')} />
-		<p>{t('home.subtitle')}</p>
+		<PageTitle title={t('home.title')} subtitle={t('home.subtitle')} />
 	</div>	
 </Layout>
 
@@ -29,21 +29,4 @@ const t = useTranslations(Astro.currentLocale);
 		}
 	}
 
-	h1 {
-		font-family: 'Lora', serif;
-		font-size: var(--step-5);
-		font-weight: 500;
-	}
-
-	p {
-		margin-top: 1.5em;
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-2);
-		color: var(--color-primary);
-	}
-
-	/* :global because the span comes from set:html and is not scoped */
-	h1 :global(span) {
-		color: var(--color-accent);
-	}
 </style>

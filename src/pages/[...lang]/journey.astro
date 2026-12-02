@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
 import GitTimeline from '../../components/GitTimeline.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
 
@@ -8,8 +9,7 @@ const t = useTranslations(Astro.currentLocale);
 ---
 <Layout>
 	<div class="container">
-		<h1 set:html={t('journey.title')} />
-		<p class="subtitle">{t('journey.subtitle')}</p>
+		<PageTitle title={t('journey.title')} subtitle={t('journey.subtitle')} />
 	</div>
 	<GitTimeline />
 </Layout>
@@ -22,26 +22,5 @@ const t = useTranslations(Astro.currentLocale);
 			margin-inline: auto;
 			max-width: 60%;
 		}
-	}
-	h1 {
-		font-family: 'Lora', serif;
-		font-size: var(--step-5);
-		font-weight: 500;
-	}
-	/* :global because the span comes from set:html and is not scoped */
-	h1 :global(span) {
-		color: var(--color-accent);
-	}
-	p {
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-1);
-		color: var(--color-primary);
-		line-height: 1.5;
-	}
-	.subtitle {
-		margin-top: 1.5em;
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-2);
-		color: var(--color-primary);
 	}
 </style>

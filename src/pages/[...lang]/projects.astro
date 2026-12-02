@@ -1,6 +1,7 @@
 ---
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
 import CardGallery from '../../components/CardGallery.astro';
 import booksnapImage from '../../assets/img/booksnap/index.js';
@@ -16,8 +17,7 @@ const frontendMentorGallery = frontendMentorImage;
 ---
 <Layout>
 	<div class="container">
-        <h1 set:html={t('projects.title')} />
-        <p class="subtitle">{t('projects.subtitle')}</p>
+        <PageTitle title={t('projects.title')} subtitle={t('projects.subtitle')} />
 	</div>
     <div class="card-container">
         <article>
@@ -55,15 +55,6 @@ const frontendMentorGallery = frontendMentorImage;
 			max-width: 60%;
 		}
 	}
-    h1 {
-		font-family: 'Lora', serif;
-		font-size: var(--step-5);
-		font-weight: 500;
-	}
-	/* :global because the span comes from set:html and is not scoped */
-	h1 :global(span) {
-		color: var(--color-accent);
-	}
     h2 {
         font-family: 'Nunito', sans-serif;
         font-size: var(--step-2);
@@ -78,12 +69,6 @@ const frontendMentorGallery = frontendMentorImage;
         text-align: justify;
         margin-bottom: 0;
     }
-    .subtitle {
-		margin-top: 1.5em;
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-2);
-		color: var(--color-primary);
-	}
     a {
         display: flex;
         justify-content: center;
@@ -114,8 +99,6 @@ const frontendMentorGallery = frontendMentorImage;
         margin-top: 2rem;
         padding-bottom: 5rem;
     }
-    /* Subgrid : le texte (ligne 1) et la galerie (ligne 2) partagent les mêmes lignes
-       d'une carte à l'autre, donc les liens restent alignés même sans galerie */
     article {
         display: grid;
         grid-row: span 2;
