@@ -7,18 +7,43 @@ interface Props {
 const { title, subtitle } = Astro.props;
 ---
 
-<h1 set:html={title} />
+<h1 class="page-title" set:html={title} />
 {subtitle && <p>{subtitle}</p>}
 
 <style>
+	/* Typed so they can be transitioned (the sheen fades out when the mouse moves away) */
+	@property --near {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0;
+	}
+	@property --px {
+		syntax: '<percentage>';
+		inherits: true;
+		initial-value: -40%;
+	}
+
 	h1 {
 		font-family: 'Lora', serif;
 		font-size: var(--step-5);
 		font-weight: 500;
 	}
-	/* :global because the span comes from set:html and is not scoped */
+	   /* A soft sheen band follows the mouse horizontally; it only appears when the mouse
+	   gets close to the word (--near, 0..1, set by the script below). */
 	h1 :global(span) {
+		--sheen: oklch(from var(--color-accent) 0.96 calc(c * 0.25) h);
+		--band: 22%;
 		color: var(--color-accent);
+		background: linear-gradient(
+			105deg,
+			var(--color-accent) calc(var(--px) - var(--band)),
+			color-mix(in oklch, var(--color-accent), var(--sheen) calc(var(--near) * 100%)) var(--px),
+			var(--color-accent) calc(var(--px) + var(--band))
+		);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		transition: --near 0.4s ease-out;
 	}
 	p {
 		margin-top: 0;
@@ -27,3 +52,50 @@ const { title, subtitle } = Astro.props;
 		color: var(--color-primary);
 	}
 </style>
+
+<script>
+	const words = [...document.querySelectorAll<HTMLElement>('.page-title span')];
+	// Distance (px) from the word's edge at which the sheen starts to appear
+	const RANGE = 350;
+
+	let mouse: { x: number; y: number } | null = null;
+	let raf = 0;
+	const schedule = () => {
+		if (!raf) raf = requestAnimationFrame(update);
+	};
+
+	function update() {
+		raf = 0;
+		for (const word of words) {
+			if (!mouse) {
+				word.style.setProperty('--near', '0');
+				continue;
+			}
+			const r = word.getBoundingClientRect();
+			const ex = Math.max(r.left - mouse.x, 0, mouse.x - r.right);
+			const ey = Math.max(r.top - mouse.y, 0, mouse.y - r.bottom);
+			const near = Math.max(0, 1 - Math.hypot(ex, ey) / RANGE);
+			const px = Math.min(140, Math.max(-40, ((mouse.x - r.left) / r.width) * 100));
+			word.style.setProperty('--near', near.toFixed(3));
+			word.style.setProperty('--px', `${px}%`);
+		}
+	}
+
+	if (words.length) {
+		window.addEventListener(
+			'pointermove',
+			(e) => {
+				// Mouse only: on touch screens the word stays a plain accent colour
+				if (e.pointerType !== 'mouse') return;
+				mouse = { x: e.clientX, y: e.clientY };
+				schedule();
+			},
+			{ passive: true },
+		);
+		document.documentElement.addEventListener('pointerleave', () => {
+			mouse = null;
+			schedule();
+		});
+		window.addEventListener('scroll', schedule, { passive: true });
+	}
+</script>
