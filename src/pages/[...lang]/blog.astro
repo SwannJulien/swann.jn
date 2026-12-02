@@ -1,0 +1,374 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import Layout from '../../layouts/Layout.astro';
+import PageTitle from '../../components/PageTitle.astro';
+import { getLangPaths, toLang, useTranslations } from '../../i18n/utils';
+import { getPosts, readingTime, splitId } from '../../utils/blog';
+
+export const getStaticPaths = getLangPaths;
+
+const t = useTranslations(Astro.currentLocale);
+const lang = toLang(Astro.currentLocale);
+const posts = await getPosts(lang);
+
+const fmtDate = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const yearOf = (date: Date) => String(date.getUTCFullYear());
+
+// Tags, most used first; years, newest first.
+const tagCounts = new Map<string, number>();
+posts.forEach((post) => post.data.tags.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)));
+const tags = [...tagCounts.keys()].sort((a, b) => tagCounts.get(b)! - tagCounts.get(a)! || a.localeCompare(b));
+const years = [...new Set(posts.map((post) => yearOf(post.data.date)))];
+---
+
+<Layout>
+	<div class="container">
+		<PageTitle title={t('blog.title')} subtitle={t('blog.subtitle')} />
+
+		{posts.length === 0 ? (
+			<p class="none">{t('blog.none')}</p>
+		) : (
+			<blog-list data-one={t('blog.countOne')} data-many={t('blog.countMany')}>
+				<div class="filters">
+					<div class="search">
+						<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+						<label for="blog-search" class="sr-only">{t('blog.searchLabel')}</label>
+						<input id="blog-search" type="search" placeholder={t('blog.search')} autocomplete="off" data-search />
+					</div>
+
+					{tags.length > 0 && (
+						<div class="row" role="group" aria-labelledby="blog-tags-label">
+							<span id="blog-tags-label" class="label">{t('blog.tags')}</span>
+							{tags.map((tag) => (
+								<button type="button" class="chip" data-tag={tag} aria-pressed="false">#{tag}</button>
+							))}
+						</div>
+					)}
+
+					{years.length > 1 && (
+						<div class="row" role="group" aria-labelledby="blog-year-label">
+							<span id="blog-year-label" class="label">{t('blog.year')}</span>
+							<button type="button" class="chip" data-year="all" aria-pressed="true">{t('blog.allYears')}</button>
+							{years.map((year) => (
+								<button type="button" class="chip" data-year={year} aria-pressed="false">{year}</button>
+							))}
+						</div>
+					)}
+				</div>
+
+				<div class="status">
+					<p class="summary" data-summary aria-live="polite"></p>
+					<button type="button" class="clear" data-clear hidden>{t('blog.clear')}</button>
+				</div>
+
+				<ul class="posts">
+					{posts.map((post) => (
+						<li
+							data-year={yearOf(post.data.date)}
+							data-tags={post.data.tags.join(' ')}
+							data-text={`${post.data.title} ${post.data.description} ${post.data.tags.join(' ')}`}
+						>
+							<a class="card" href={getRelativeLocaleUrl(lang, `blog/${splitId(post.id).slug}`)}>
+								<span class="meta">
+									<time datetime={post.data.date.toISOString().slice(0, 10)}>{fmtDate.format(post.data.date)}</time>
+									<span>{t('blog.readingTime').replace('{n}', String(readingTime(post.body)))}</span>
+								</span>
+								<h2>{post.data.title}</h2>
+								<p>{post.data.description}</p>
+								{post.data.tags.length > 0 && (
+									<span class="tags">{post.data.tags.map((tag) => <span>#{tag}</span>)}</span>
+								)}
+							</a>
+						</li>
+					))}
+				</ul>
+				<p class="empty" data-empty hidden>{t('blog.empty')}</p>
+			</blog-list>
+		)}
+	</div>
+</Layout>
+
+<script>
+	// Lower case and without accents, so that "theme" finds "thème"
+	const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+
+	class BlogList extends HTMLElement {
+		connectedCallback() {
+			const search = this.querySelector<HTMLInputElement>('[data-search]')!;
+			const tagButtons = [...this.querySelectorAll<HTMLButtonElement>('[data-tag]')];
+			const yearButtons = [...this.querySelectorAll<HTMLButtonElement>('button[data-year]')];
+			const items = [...this.querySelectorAll<HTMLElement>('.posts > li')];
+			const summary = this.querySelector<HTMLElement>('[data-summary]')!;
+			const empty = this.querySelector<HTMLElement>('[data-empty]')!;
+			const clear = this.querySelector<HTMLElement>('[data-clear]')!;
+
+			// Filters live in the URL (?q=…&tag=astro&year=2026) so that an article's tags can link here.
+			const params = new URLSearchParams(location.search);
+			search.value = params.get('q') ?? '';
+			const tags = new Set(params.getAll('tag').filter((tag) => tagButtons.some((b) => b.dataset.tag === tag)));
+			let year = params.get('year') ?? 'all';
+			if (!yearButtons.some((b) => b.dataset.year === year)) year = 'all';
+
+			const update = () => {
+				const query = normalize(search.value);
+				let count = 0;
+				for (const item of items) {
+					const matches =
+						(!query || normalize(item.dataset.text!).includes(query)) &&
+						(tags.size === 0 || item.dataset.tags!.split(' ').some((tag) => tags.has(tag))) &&
+						(year === 'all' || item.dataset.year === year);
+					item.hidden = !matches;
+					if (matches) count++;
+				}
+				tagButtons.forEach((b) => b.setAttribute('aria-pressed', String(tags.has(b.dataset.tag!))));
+				yearButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === year)));
+
+				summary.textContent = (count === 1 ? this.dataset.one! : this.dataset.many!).replace('{n}', String(count));
+				empty.hidden = count > 0;
+				clear.hidden = !query && tags.size === 0 && year === 'all';
+
+				const url = new URL(location.href);
+				url.search = '';
+				if (search.value.trim()) url.searchParams.set('q', search.value.trim());
+				tags.forEach((tag) => url.searchParams.append('tag', tag));
+				if (year !== 'all') url.searchParams.set('year', year);
+				history.replaceState(null, '', url);
+			};
+
+			search.addEventListener('input', update);
+			tagButtons.forEach((b) =>
+				b.addEventListener('click', () => {
+					const tag = b.dataset.tag!;
+					if (tags.has(tag)) tags.delete(tag);
+					else tags.add(tag);
+					update();
+				}),
+			);
+			yearButtons.forEach((b) =>
+				b.addEventListener('click', () => {
+					year = b.dataset.year!;
+					update();
+				}),
+			);
+			clear.addEventListener('click', () => {
+				search.value = '';
+				tags.clear();
+				year = 'all';
+				update();
+			});
+
+			update();
+		}
+	}
+
+	customElements.define('blog-list', BlogList);
+</script>
+
+<style>
+	.container {
+		margin-top: 6rem;
+		padding-bottom: 4rem;
+		@media (min-width: 1024px) {
+			margin-inline: auto;
+			max-width: min(70%, 980px);
+		}
+	}
+
+	.none {
+		margin-top: 4rem;
+		font-family: 'Lora', serif;
+		font-size: var(--step-2);
+		color: var(--color-secondary);
+	}
+
+	blog-list {
+		display: block;
+		margin-top: 4rem;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Filters */
+	.filters {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+	}
+	.search {
+		position: relative;
+		color: var(--color-primary);
+	}
+	.search svg {
+		position: absolute;
+		left: 1.125rem;
+		top: 50%;
+		translate: 0 -50%;
+	}
+	.search input {
+		width: 100%;
+		box-sizing: border-box;
+		min-height: 52px;
+		padding: 0 1.125rem 0 3rem;
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+		background-color: var(--color-surface);
+		color: var(--color-secondary);
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-0);
+	}
+	.search input::placeholder {
+		color: var(--color-primary);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.label {
+		width: 4.5rem;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-primary);
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		box-sizing: border-box;
+		padding: 0 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		color: var(--color-tertiary);
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step--1);
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.chip:hover {
+		border-color: #474747;
+		color: var(--color-secondary);
+	}
+	.chip[aria-pressed='true'] {
+		border-color: var(--color-accent);
+		background-color: oklch(from var(--color-accent) l c h / 0.14);
+		color: var(--color-secondary);
+	}
+
+	/* Result count */
+	.status {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		min-height: 44px;
+		margin: 3rem 0 1rem;
+	}
+	.summary {
+		margin: 0;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		color: var(--color-tertiary);
+	}
+	.clear {
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-primary);
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step--1);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.clear:hover {
+		color: var(--color-secondary);
+	}
+	.empty {
+		margin: 3rem 0 0;
+		font-family: 'Lora', serif;
+		font-size: var(--step-2);
+		color: var(--color-secondary);
+	}
+
+	/* Posts */
+	.posts {
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 1.75rem;
+		border: 1px solid var(--color-border);
+		border-radius: 14px;
+		background-color: var(--color-surface);
+		text-decoration: none;
+		transition: border-color 0.2s, transform 0.2s;
+	}
+	.card:hover {
+		border-color: var(--color-accent);
+		transform: translateY(-2px);
+	}
+	.meta {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		color: var(--color-primary);
+	}
+	.card h2 {
+		margin: 0;
+		font-family: 'Lora', serif;
+		font-size: var(--step-2);
+		font-weight: 500;
+		line-height: 1.2;
+	}
+	.card p {
+		margin: 0;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-0);
+		line-height: 1.55;
+		color: var(--color-primary);
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.875rem;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		color: var(--color-accent);
+	}
+
+	.chip:focus-visible,
+	.clear:focus-visible,
+	.card:focus-visible,
+	.search input:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card {
+			transition: none;
+		}
+	}
+</style>

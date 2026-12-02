@@ -7,7 +7,7 @@ Objectif : écrire un article en français, le pousser sur `main`, et le voir pu
 - **Langue source** : toujours le français.
 - **Publication** : directe, sans relecture. Les garde-fous de l'étape 6 remplacent la relecture.
 - **Hébergement** : Scaleway Object Storage (site statique) avec Edge Services devant pour le HTTPS et le domaine.
-- **Slugs** : traduits. Ils sont fixés à la première traduction et ne changent plus ensuite.
+- **Slugs** : identiques dans toutes les langues. Une traduction porte le même nom de fichier que l'article FR : c'est ce nom qui relie les versions entre elles.
 - **Retouches manuelles** : jamais écrasées. Elles sont détectées par hash, sans flag à poser.
 - **Moment de la traduction** : à la publication, dans la CI. Les traductions sont de vrais fichiers commités dans le repo.
 
@@ -16,8 +16,8 @@ Objectif : écrire un article en français, le pousser sur `main`, et le voir pu
 ```
 src/content/blog/
   fr/mon-premier-article.md   ← écrit à la main
-  en/my-first-article.md      ← généré
-  es/mi-primer-articulo.md    ← généré
+  en/mon-premier-article.md   ← généré
+  es/mon-premier-article.md   ← généré
 ```
 
 Frontmatter d'une traduction :
@@ -27,9 +27,8 @@ Frontmatter d'une traduction :
 title: "My first article"
 description: "…"
 date: 2026-11-25
-translationOf: mon-premier-article   # slug FR : identifiant commun aux 3 versions
-sourceHash: a1b2c3…                  # hash du .md FR au moment de la traduction
-outputHash: d4e5f6…                  # hash de la traduction telle que générée
+sourceHash: a1b2c3…   # hash du .md FR au moment de la traduction
+outputHash: d4e5f6…   # hash de la traduction telle que générée
 ---
 ```
 
@@ -56,7 +55,7 @@ Le push fait par l'Action utilise le `GITHUB_TOKEN`, donc il ne relance pas le w
 1. Crée `src/content/blog/fr/` et écris un vrai premier article à la main.
 2. Crée `src/content.config.ts` avec une collection `blog` :
    - le loader `glob({ pattern: "**/*.md", base: "./src/content/blog" })` ;
-   - un schéma Zod avec `title`, `description`, `date` (`z.coerce.date()`), et en optionnels `translationOf`, `sourceHash` et `outputHash`, qui ne servent qu'aux traductions.
+   - un schéma Zod avec `title`, `description`, `date` (`z.coerce.date()`), `tags`, et en optionnels `sourceHash` et `outputHash`, qui ne servent qu'aux traductions.
 3. L'`id` d'une entrée vaudra `fr/mon-article`. La langue et le slug se déduisent de cet `id` en le coupant sur le `/`.
 
 ⚠️ **Piège** : n'appelle pas un champ du frontmatter `slug`. Le loader `glob` l'utilise pour remplacer l'`id`, ce qui casserait ta déduction de la langue.
@@ -69,17 +68,17 @@ Le push fait par l'Action utilise le `GITHUB_TOKEN`, donc il ne relance pas le w
 
 ## Étape 2 : les pages article et liste
 
-**Objectif** : `/articles/mon-article` s'affiche, et `/en/articles/...` existera dès qu'un fichier EN existe.
+**Objectif** : `/blog/mon-article` s'affiche, et `/en/blog/...` existera dès qu'un fichier EN existe.
 
-1. Crée `src/pages/[...lang]/articles/[slug].astro`. Dans `getStaticPaths`, récupère `getCollection("blog")` et génère un chemin par entrée :
+1. Crée `src/pages/[...lang]/blog/[slug].astro`. Dans `getStaticPaths`, récupère `getCollection("blog")` et génère un chemin par entrée :
    - `lang` vaut `undefined` si la langue est `fr`, comme dans `getLangPaths` (`src/i18n/utils.ts`) ;
    - `slug` est la partie de l'`id` après le `/`.
 2. Passe l'entrée en `props`, puis affiche-la avec `render(entry)` et le composant `<Content />`.
-3. Dans `articles.astro`, liste les articles de la langue courante triés par date. Le helper `toLang` de `src/i18n/utils.ts` te sert ici.
+3. Dans `blog.astro`, liste les articles de la langue courante triés par date. Le helper `toLang` de `src/i18n/utils.ts` te sert ici.
 
 📖 https://docs.astro.build/en/guides/routing/#dynamic-routes
 
-**Test** : l'article FR s'affiche, et `/en/articles` affiche une liste vide sans planter.
+**Test** : l'article FR s'affiche, et `/en/blog` affiche une liste vide sans planter.
 
 ---
 
@@ -87,11 +86,11 @@ Le push fait par l'Action utilise le `GITHUB_TOKEN`, donc il ne relance pas le w
 
 **Objectif** : avoir le sélecteur de langue et les balises `hreflang` avant d'automatiser quoi que ce soit.
 
-1. **Traduis un article à la main** dans `en/my-article.md`, avec `translationOf: mon-article` dans le frontmatter.
-2. Écris une fonction `getTranslations(entry)` qui renvoie les versions disponibles dans chaque langue. La clé commune est `translationOf`, ou le slug pour un article FR.
+1. **Traduis un article à la main** dans `en/mon-article.md`, sous le même nom de fichier que le FR.
+2. Écris une fonction `getTranslations(entry)` qui renvoie les versions disponibles dans chaque langue : ce sont les entrées qui ont le même slug.
 3. Sur la page article :
    - ajoute un `<link rel="alternate" hreflang="xx" href="...">` dans le `<head>` pour chaque version, par exemple via un slot de `Layout.astro` ;
-   - pour le sélecteur de langue, utilise le lien vers la version traduite si elle existe, sinon `/xx/articles`.
+   - pour le sélecteur de langue, utilise le lien vers la version traduite si elle existe, sinon `/xx/blog`.
 
 **Test** : depuis l'article FR, tu passes à la version EN et tu reviens. Le lien ES mène à l'index ES puisqu'il n'y a pas encore d'article ES.
 
@@ -115,7 +114,7 @@ Le push fait par l'Action utilise le `GITHUB_TOKEN`, donc il ne relance pas le w
    | oui | oui | oui | `KEEP` + avertissement « retouche manuelle » |
 
 4. Le hash de sortie se calcule sur **le contenu sans les champs `sourceHash` et `outputHash`** : les champs traduits plus le corps de l'article. Sinon le hash dépend de lui-même.
-5. Retrouver une traduction existante : cherche dans `en/` le fichier dont `translationOf` vaut le slug FR. Ne te fie pas au nom du fichier, puisque les slugs sont traduits.
+5. Retrouver une traduction existante : c'est le fichier du même nom dans `en/` ou `es/`.
 
 **Test** : avec le fichier EN fait à la main (sans hashes), le script annonce `KEEP` pour EN et `CREATE` pour ES. Modifie le FR et l'annonce doit rester cohérente.
 
@@ -136,7 +135,6 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 const Translation = z.object({
   title: z.string(),
   description: z.string(),
-  slug: z.string(),   // kebab-case, sans accents
   body: z.string(),   // Markdown traduit
 });
 
@@ -152,8 +150,7 @@ if (res.stop_reason !== "end_turn" || !res.parsed_output) throw new Error(`Tradu
 ```
 
 3. Le prompt système doit dire de ne jamais traduire les blocs de code, les URLs et les chemins d'images. Il doit aussi demander de conserver exactement la structure Markdown, d'adapter les expressions plutôt que traduire mot à mot, et de garder le ton de l'auteur.
-4. **Slug** : utilise le slug proposé par le modèle uniquement pour un `CREATE`. Pour un `UPDATE`, garde le slug existant. Si le slug existe déjà dans cette langue, ajoute un suffixe.
-5. Écris le fichier avec `translationOf`, `date` (recopiée du FR), `sourceHash` et `outputHash`.
+4. Écris le fichier sous le même nom que le FR, avec `date` et `tags` (recopiés du FR), `sourceHash` et `outputHash`.
 
 Pour le modèle, `claude-opus-5-5` est le plus capable de la gamme Opus. `claude-sonnet-5-5` coûte deux fois moins cher et suffit probablement pour de la traduction : à comparer sur un article.
 
@@ -169,8 +166,7 @@ Pour le modèle, `claude-opus-5-5` est le plus capable de la gamme Opus. `claude
 
 Avant d'écrire chaque fichier, vérifie :
 - que les blocs de code (le contenu entre les ```` ``` ````) sont identiques à la source, dans le même ordre ;
-- que le nombre de liens et d'images est le même. Une regex sur `](` suffit pour commencer ;
-- que le slug respecte `^[a-z0-9-]+$`.
+- que le nombre de liens et d'images est le même. Une regex sur `](` suffit pour commencer.
 
 Si une vérification échoue, n'écris pas cette langue, affiche l'erreur et passe à la suivante. À la fin, le script sort en code 0 : un échec de traduction ne doit pas bloquer la publication du FR.
 
@@ -216,3 +212,4 @@ Fichier `.github/workflows/publish.yml` :
 
 - **Mise à jour incrémentale des traductions retouchées** (le cas `KEEP`) : on envoie au modèle l'ancien FR, le nouveau FR et la traduction retouchée. Il faudra alors garder l'ancien FR, par exemple via `git show HEAD~1:...` dans le script.
 - **Un flux RSS par langue** avec `@astrojs/rss`.
+- **Des slugs traduits** (`en/my-first-article.md`). Pour l'instant, les versions sont reliées par leur nom de fichier commun, et le sélecteur de langue du menu garde le même chemin. Traduire les slugs demandera : un champ `translationOf` (slug FR) dans le frontmatter des traductions, une fonction qui retrouve les versions par ce champ, un sélecteur de langue qui utilise ces liens au lieu du chemin courant, et un script qui fige le slug à la première traduction.
