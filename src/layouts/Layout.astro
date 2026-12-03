@@ -2,8 +2,10 @@
 import '../styles/global.css';
 import '../styles/design_system.css';
 import MenuButton from '../components/MenuButton.astro';
+import { ui, defaultLang } from '../i18n/ui';
 
 const currentLang = Astro.currentLocale || "fr";
+const locales = Object.keys(ui);
 
 ---
 
@@ -24,6 +26,31 @@ const currentLang = Astro.currentLocale || "fr";
 			try {
 				const hue = sessionStorage.getItem('accent-hue');
 				if (hue) document.documentElement.style.setProperty('--accent-h', hue);
+			} catch {}
+		</script>
+		<!--
+			Détection de la langue préférée, uniquement sur la page d'accueil (/) :
+			- si l'utilisateur a déjà choisi une langue via le sélecteur, on la respecte ;
+			- sinon, on prend la première langue supportée dans navigator.languages ;
+			- si aucune n'est supportée (ex. navigateur en chinois), on bascule en anglais.
+			On ne redirige pas lors d'une navigation interne (referrer du même site),
+			pour ne pas contredire un clic sur « Accueil » depuis une page en français.
+		-->
+		<script is:inline define:vars={{ locales, defaultLang }}>
+			try {
+				const path = location.pathname;
+				const fromSameSite = document.referrer && new URL(document.referrer).origin === location.origin;
+				if ((path === '/' || path === '/index.html') && !fromSameSite) {
+					let lang = localStorage.getItem('preferred-lang');
+					if (!locales.includes(lang)) {
+						lang = (navigator.languages || [navigator.language])
+							.map((l) => l.toLowerCase().split('-')[0])
+							.find((l) => locales.includes(l)) ?? 'en';
+					}
+					if (lang && lang !== defaultLang) {
+						location.replace('/' + lang + '/' + location.search + location.hash);
+					}
+				}
 			} catch {}
 		</script>
 	</head>
