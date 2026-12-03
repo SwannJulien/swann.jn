@@ -1,0 +1,54 @@
+name: Deploy to Scaleway Object Storage
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.SCW_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SCW_SECRET_KEY }}
+      AWS_DEFAULT_REGION: ${{ vars.SCW_REGION }}
+      S3_ENDPOINT: https://s3.${{ vars.SCW_REGION }}.scw.cloud
+      S3_BUCKET: s3://${{ vars.SCW_BUCKET }}
+      # Recent AWS CLI versions send checksums that Scaleway does not support
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # Hashed assets: cache for a long time
+      - name: Upload hashed assets
+        run: |
+          aws s3 sync dist/_astro "$S3_BUCKET/_astro" \
+            --endpoint-url "$S3_ENDPOINT" \
+            --acl public-read \
+            --cache-control "public, max-age=31536000, immutable" \
+            --delete
+
+      # Everything else (HTML, favicon…): always revalidate
+      - name: Upload pages
+        run: |
+          aws s3 sync dist "$S3_BUCKET" \
+            --endpoint-url "$S3_ENDPOINT" \
+            --acl public-read \
+            --cache-control "public, max-age=0, must-revalidate" \
+            --exclude "_astro/*" \
+            --delete
