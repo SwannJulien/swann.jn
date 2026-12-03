@@ -1,68 +1,240 @@
 ---
 import ButtonJn from '../../components/ButtonJn.astro';
+import PageTitle from '../../components/PageTitle.astro';
 import Layout from '../../layouts/Layout.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
 
 export const getStaticPaths = getLangPaths;
 
 const t = useTranslations(Astro.currentLocale);
+
+// The two flagship features, each told as 3 steps
+const highlights = [
+	{ key: 'scan', steps: ['booksnap.scan.step1', 'booksnap.scan.step2', 'booksnap.scan.step3'] },
+	{ key: 'qr', steps: ['booksnap.qr.step1', 'booksnap.qr.step2', 'booksnap.qr.step3'] },
+] as const;
+
+// Icon paths (24×24, stroked), one per classic feature
+const features = [
+	{ key: 'loans', icon: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>' },
+	{ key: 'returns', icon: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>' },
+	{ key: 'reservations', icon: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/>' },
+	{ key: 'notifications', icon: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>' },
+	{ key: 'stats', icon: '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>' },
+] as const;
 ---
 
 <Layout>
-	<div class="container">
-		<h1>Booksnap</h1>
-		<h2>{t('projects.booksnap')}</h2>
-		<p>{t('booksnap.description')}</p>
-	</div>
-	<div class="cta-container">
-		<ButtonJn class="docu-button" text={t('booksnap.docs')}/>	
-		<ButtonJn class="docu-button" text={t('booksnap.demo')}/>	
-	</div>
+	<section class="hero">
+		<p class="eyebrow">Booksnap</p>
+		<PageTitle title={t('booksnap.title')} subtitle={t('booksnap.description')} />
+		<div class="cta-container">
+			<ButtonJn class="cta-button" variant="primary" text={t('booksnap.demo')} />
+			<ButtonJn class="cta-button" text={t('booksnap.docs')} href="https://github.com/SwannJulien/Booksnap#readme" />
+		</div>
+	</section>
+
+	{highlights.map(({ key, steps }, i) => (
+		<section class:list={['highlight', { reverse: i % 2 === 1 }]}>
+			<div class="highlight-text">
+				<p class="eyebrow">{t(`booksnap.${key}.eyebrow`)}</p>
+				<h2 set:html={t(`booksnap.${key}.title`)} />
+				<p>{t(`booksnap.${key}.text`)}</p>
+			</div>
+			<ol class="steps">
+				{steps.map((step) => <li>{t(step)}</li>)}
+			</ol>
+		</section>
+	))}
+
+	<section class="features">
+		<h2>{t('booksnap.features.title')}</h2>
+		<ul>
+			{features.map(({ key, icon }) => (
+				<li>
+					<svg viewBox="0 0 24 24" aria-hidden="true" set:html={icon} />
+					<h3>{t(`booksnap.features.${key}.title`)}</h3>
+					<p>{t(`booksnap.features.${key}.desc`)}</p>
+				</li>
+			))}
+		</ul>
+		<p class="audience">{t('booksnap.audience')}</p>
+	</section>
 </Layout>
 
 <style>
-	.container {
+	.hero {
 		margin-top: 6rem;
+		text-align: center;
 		@media (min-width: 1024px) {
 			margin-inline: auto;
 			max-width: 60%;
 		}
 	}
 
-	h1 {
+	.eyebrow {
 		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-4);
-		font-weight: 500;
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
 		color: var(--color-accent);
-		text-align: center;
-	}
-
-	h2 {
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-3);
-		font-weight: 300;
-		color: var(--color-secondary);
-		text-align: center;
-	}
-
-	p {
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-1);
-		color: var(--color-primary);
-		text-align: center;
-		margin-top: 2rem;
-		max-width: 60ch;
-		margin-inline: auto;
+		margin-bottom: 0.5rem;
 	}
 
 	.cta-container {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
-		gap: 2rem;
-		margin-top: 6rem;
+		gap: 1.5rem;
+		margin-top: 3rem;
 	}
-	.docu-button	{
-		border-radius: 40px;
+
+	.cta-button {
 		width: 9em;
+	}
+
+	/* Flagship features: text + numbered steps side by side, alternating sides */
+	.highlight {
+		display: grid;
+		gap: 2rem;
+		align-items: center;
+		margin-top: 8rem;
+		@media (min-width: 900px) {
+			grid-template-columns: 1fr 1fr;
+			gap: 4rem;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.highlight.reverse .highlight-text {
+			order: 2;
+		}
+	}
+
+	.highlight-text .eyebrow {
+		font-size: var(--step--1);
+	}
+
+	.highlight h2 {
+		margin: 0;
+		font-family: 'Lora', serif;
+		font-size: var(--step-4);
+		font-weight: 500;
+		color: var(--color-secondary);
+	}
+
+	.highlight h2 :global(span) {
+		color: var(--color-accent);
+	}
+
+	.highlight-text > p:last-child {
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-1);
+		color: var(--color-primary);
+	}
+
+	.steps {
+		list-style: none;
+		counter-reset: step;
+		margin: 0;
+		padding: 2rem;
+		display: grid;
+		gap: 1.5rem;
+		background-color: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: 1.25rem;
+	}
+
+	.steps li {
+		counter-increment: step;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-1);
+		color: var(--color-tertiary);
+	}
+
+	.steps li::before {
+		content: counter(step);
+		flex: 0 0 auto;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		font-weight: 700;
+		color: var(--background-color);
+		background: var(--gradient-accent);
+	}
+
+	/* Classic features grid */
+	.features {
+		margin-block: 8rem 4rem;
+	}
+
+	.features > h2 {
+		margin-bottom: 2rem;
+		text-align: center;
+		font-family: 'Lora', serif;
+		font-size: var(--step-3);
+		font-weight: 500;
+		color: var(--color-secondary);
+	}
+
+	.features ul {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		gap: 1rem;
+	}
+
+	.features li {
+		padding: 1.5rem;
+		background-color: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: 1rem;
+		transition: border-color 0.3s;
+	}
+
+	.features li:hover {
+		border-color: color-mix(in oklch, var(--color-accent) 50%, var(--color-border));
+	}
+
+	.features svg {
+		width: 1.75rem;
+		height: 1.75rem;
+		fill: none;
+		stroke: var(--color-accent);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.features h3 {
+		margin: 0.75rem 0 0.25rem;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-1);
+		font-weight: 600;
+		color: var(--color-secondary);
+	}
+
+	.features li p {
+		margin: 0;
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-0);
+		color: var(--color-primary);
+	}
+
+	.audience {
+		margin-top: 3rem;
+		text-align: center;
+		font-family: 'Lora', serif;
+		font-style: italic;
+		font-size: var(--step-1);
+		color: var(--color-tertiary);
 	}
 </style>

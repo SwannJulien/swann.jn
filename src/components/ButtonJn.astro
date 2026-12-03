@@ -1,15 +1,37 @@
 ---
-const { text } = Astro.props;
-const { class: className, ...rest } = Astro.props;
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'a'> & {
+  text: string;
+  /** primary: filled with the accent gradient; secondary (default): gradient outline */
+  variant?: 'primary' | 'secondary';
+};
+
+const { text, variant = 'secondary', class: className, href, ...rest } = Astro.props;
+
+// Links to another site open in a new tab
+const external = typeof href === 'string' && /^https?:\/\//.test(href);
 ---
 
-<button class={className} {...rest}>{text}</button>
+<a
+  class:list={['btn', variant, className]}
+  href={href}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+  aria-disabled={href ? undefined : 'true'}
+  {...rest}
+>{text}</a>
 
 <style>
-  button {
+  .btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     font-family: 'Nunito', sans-serif;
     font-size: var(--step-1);
+    text-decoration: none;
     color: var(--color-secondary);
     background:
       linear-gradient(var(--background-color), var(--background-color)) padding-box,
@@ -18,11 +40,33 @@ const { class: className, ...rest } = Astro.props;
     border-radius: 40px;
     width: 5em;
     height: 3em;
-    transition: box-shadow 0.3s;
+    transition: box-shadow 0.3s, filter 0.3s;
   }
 
-  button:hover {
+  .btn:hover {
     background: var(--gradient-accent) border-box;
     box-shadow: 0 8px 30px -8px color-mix(in oklch, var(--color-accent) 60%, transparent);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .btn.primary {
+    font-weight: 600;
+    color: var(--background-color);
+    background: var(--gradient-accent) border-box;
+  }
+
+  .btn.primary:hover {
+    filter: brightness(1.08);
+  }
+
+  /* No destination yet (e.g. a page not launched): dimmed, no hover effect */
+  .btn:not([href]) {
+    cursor: default;
+    opacity: 0.45;
+    pointer-events: none;
   }
 </style>
