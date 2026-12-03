@@ -4,7 +4,7 @@ Hoy, con la irrupción de la IA, se percibe un temor, legítimo, en muchos de mi
 
 Somos muchos los que entramos en este sector por amor al código. Para muchos de nosotros, lo que nos mueve, lo que nos hace vibrar, es ese momento casi mágico en el que una tarea que parecía imposible queda resuelta de repente. Ese instante fabuloso en el que exclamamos «¡Funciona!», como otros antes que nosotros gritaron «¡Eureka!».
 
-Pero no hay que olvidar que el código es solo un medio, y no un fin en sí mismo. El objetivo siempre ha sido construir un producto. Un producto útil, que responda a una necesidad.
+Pero no hay que olvidar que el código es solo un medio, y no un fin en sí mismo. El objetivo siempre ha sido el producto. Construir un producto útil, que responda a una necesidad.
 
 Así que, en un sector joven, en constante evolución, marcado por las últimas innovaciones tecnológicas, el último framework, el último lenguaje de programación, creo que ha llegado el momento de adaptarnos, como siempre hemos sabido hacerlo. Puede que el código esté resuelto, pero la ingeniería está lejos de estarlo. Tener sentido de lo que hace un buen producto, útil, fluido y bien pensado, seguirá siendo siempre una cualidad muy buscada.
 

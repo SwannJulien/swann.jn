@@ -4,7 +4,7 @@ Today, with the rise of AI, you can feel a fear, a legitimate one, among many of
 
 Many of us got into this field out of a love of code. For a lot of us, what drives us, what gets us going, is that almost magical moment when a task that seemed impossible is suddenly solved. That wonderful instant when we shout "It works!", just as others before us cried "Eureka!".
 
-But we must not forget that code is only a means, not an end in itself. The goal has always been to build a product. A useful product that meets a need.
+But we must not forget that code is only a means, not an end in itself. The goal has always been the product. To build a useful product that meets a need.
 
 So, in a young field that never stops evolving, driven by the latest technological innovations, the latest framework, the latest programming language, I think it's time for us to adapt, as we always have. Code may be solved, but engineering is far from it. A feel for what makes a good product, useful, smooth and well thought out, will always be in demand.
 

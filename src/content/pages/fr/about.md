@@ -4,7 +4,7 @@ Aujourd'hui, avec l'émergence de l'IA, on sent une crainte, légitime, chez bea
 
 Nous sommes nombreux à être entrés dans ce secteur par amour du code. Pour beaucoup d'entre nous, ce qui nous anime, ce qui nous fait vibrer, c'est ce moment presque magique où une tâche qui semblait impossible est tout à coup résolue. Cet instant fabuleux où l'on s'exclame « Ça marche ! », quand d'autres avant nous criaient « Eurêka ! ».
 
-Mais il ne faut pas oublier que le code n'est qu'un moyen, et non une fin en soi. La finalité a toujours été de construire un produit. Un produit utile, qui réponde à un besoin.
+Mais il ne faut pas oublier que le code n'est qu'un moyen, et non une fin en soi. La finalité a toujours été le produit. Construire un produit utile, qui réponde à un besoin.
 
 Alors, dans un secteur jeune, en constante évolution, rythmé par les dernières innovations technologiques, le dernier framework, le dernier langage de programmation, je pense qu'il est temps pour nous de nous adapter, comme nous avons toujours su le faire. Le code est peut-être résolu, mais l'ingénierie n'est pas près de l'être. Avoir le sens de ce qui fait un bon produit, utile, fluide et bien pensé, restera toujours une qualité recherchée.
 
