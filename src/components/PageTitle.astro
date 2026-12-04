@@ -28,8 +28,6 @@ const { title, subtitle } = Astro.props;
 		font-size: var(--step-5);
 		font-weight: 500;
 	}
-	   /* A soft sheen band follows the mouse horizontally; it only appears when the mouse
-	   gets close to the word (--near, 0..1, set by the script below). */
 	h1 :global(span) {
 		--sheen: oklch(from var(--color-accent) 0.96 calc(c * 0.25) h);
 		--band: 22%;
@@ -97,5 +95,27 @@ const { title, subtitle } = Astro.props;
 			schedule();
 		});
 		window.addEventListener('scroll', schedule, { passive: true });
+
+		// Touch screens have no hover: play the sheen once across the word after load instead
+		const touchOnly = matchMedia('(hover: none)').matches;
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (touchOnly && !reducedMotion) {
+			const DURATION = 3000;
+			const DELAY = 0;
+			setTimeout(() => {
+				const start = performance.now();
+				const sweep = (now: number) => {
+					const t = Math.min(1, (now - start) / DURATION);
+					const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+					for (const word of words) {
+						word.style.setProperty('--near', '1');
+						word.style.setProperty('--px', `${-40 + eased * 180}%`);
+					}
+					if (t < 1) requestAnimationFrame(sweep);
+					else for (const word of words) word.style.setProperty('--near', '0');
+				};
+				requestAnimationFrame(sweep);
+			}, DELAY);
+		}
 	}
 </script>
