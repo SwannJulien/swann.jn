@@ -52,7 +52,8 @@ jobs:
       # A push made with GITHUB_TOKEN does not trigger this workflow again: no loop.
       - name: Commit translations
         run: |
-          git add src/content/blog
+          # The folder does not exist until the first post is committed
+          if [ -d src/content/blog ]; then git add src/content/blog; fi
           if git diff --cached --quiet; then
             echo "No translation to commit"
             exit 0
