@@ -137,7 +137,10 @@ export function writeTranslation(path: string, source: matter.GrayMatterFile<str
 }
 
 async function main() {
-	const sourceFiles = readdirSync(`${BLOG_DIR}/${SOURCE_LANG}`).filter((file) => file.endsWith('.md'));
+	// Git keeps no empty folder: with no French post yet, the folder does not exist.
+	const sourceDir = `${BLOG_DIR}/${SOURCE_LANG}`;
+	const sourceFiles = existsSync(sourceDir) ? readdirSync(sourceDir).filter((file) => file.endsWith('.md')) : [];
+	if (sourceFiles.length === 0) console.log(`Aucun article dans ${sourceDir}`);
 	let failures = 0;
 
 	for (const file of sourceFiles) {
