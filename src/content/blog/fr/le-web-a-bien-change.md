@@ -1,4 +1,4 @@
-⁹---
+---
 title: "Le web a bien changé"
 description: "Réflexion sur l'état du World Wide Web en 2026"
 date: 2026-12-04
