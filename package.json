@@ -17,6 +17,8 @@
     "astro": "^7.4.12"
   },
   "devDependencies": {
-    "gray-matter": "^4.0.3"
+    "@anthropic-ai/sdk": "^1.17.0",
+    "gray-matter": "^4.0.3",
+    "zod": "^4.6.7"
   }
 }
