@@ -5,9 +5,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Runs queue up instead of cancelling each other: a cancelled run could have paid for translations
+# without committing them.
 concurrency:
   group: deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+# To commit the translations
+permissions:
+  contents: write
 
 jobs:
   deploy:
@@ -23,7 +29,11 @@ jobs:
       AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
 
     steps:
+      # The tip of main, not the pushed commit: a queued run must see the translations
+      # committed by the run before it.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +41,27 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # Creates or updates the EN and ES versions of the French posts (scripts/translate.ts).
+      # A failed translation is reported in the log but does not stop the deployment.
+      - name: Translate blog posts
+        run: npm run translate
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      # A push made with GITHUB_TOKEN does not trigger this workflow again: no loop.
+      - name: Commit translations
+        run: |
+          git add src/content/blog
+          if git diff --cached --quiet; then
+            echo "No translation to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: translate blog posts"
+          git pull --rebase origin main
+          git push origin HEAD:main
 
       - run: npm run build
 
