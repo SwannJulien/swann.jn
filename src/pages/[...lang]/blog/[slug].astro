@@ -165,6 +165,10 @@ const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year
 		font-size: var(--step-2);
 		line-height: 1.75;
 		color: var(--color-primary);
+
+		@media (min-width: 768px) {
+			font-size: var(--step-1);
+		}
 	}
 	.prose :global(p) {
 		text-align: justify;

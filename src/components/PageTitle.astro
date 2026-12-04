@@ -25,9 +25,10 @@ const { title, subtitle } = Astro.props;
 
 	h1 {
 		font-family: 'Lora', serif;
-		font-size: var(--step-5);
+		font-size: var(--font-page-title);
 		font-weight: 500;
-		margin-bottom: 1rem;
+		line-height: 1.2;
+		margin-bottom: 1.5rem;
 	}
 	h1 :global(span) {
 		--sheen: oklch(from var(--color-accent) 0.96 calc(c * 0.25) h);
