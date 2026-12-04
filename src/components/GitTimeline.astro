@@ -48,7 +48,7 @@ const headId = entries.findLast((e) => e.kind === 'commit' && e.branch === headB
                         <p class="year-in">{entry.year}</p>
                         <h3>{t(`journey.${entry.id}.title`)}</h3>
                         <p class="org">{t(`journey.${entry.id}.org`)}</p>
-                        <p class="desc">{t(`journey.${entry.id}.desc`)}</p>
+                        <p class="desc" set:html = {t(`journey.${entry.id}.desc`)}></p>
                     </article>
                 </li>
             );
