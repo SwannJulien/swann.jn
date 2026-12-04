@@ -1,7 +1,4 @@
-// Traduit les articles FR du blog en anglais et en espagnol avec Claude (voir src/docs/blog-i18n.md, étapes 4 et 5).
-// Pour chaque article et chaque langue cible, la table de décision dit s'il faut créer, mettre à jour, sauter
-// ou garder la traduction existante (retouchée à la main).
-// Lancement : npm run translate (identifiants : ANTHROPIC_API_KEY)
+// Traduit les articles FR du blog en anglais et en espagnol avec Claude 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
@@ -12,7 +9,6 @@ import { z } from 'zod';
 const BLOG_DIR = 'src/content/blog';
 const SOURCE_LANG = 'fr';
 const TARGET_LANGS = { en: 'English', es: 'Spanish (Spain)' };
-// Sonnet is enough for translation and costs half as much as claude-opus-5-5.
 const MODEL = 'claude-sonnet-5-5';
 
 type Lang = keyof typeof TARGET_LANGS;
