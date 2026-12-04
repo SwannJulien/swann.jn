@@ -2,9 +2,9 @@
 import { getCollection, render } from 'astro:content';
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Layout from '../../../layouts/Layout.astro';
-import { defaultLang } from '../../../i18n/ui';
-import { toLang, useTranslations } from '../../../i18n/utils';
-import { getPosts, readingTime, splitId, type Post } from '../../../utils/blog';
+import { defaultLang, ui } from '../../../i18n/ui';
+import { toLang, useTranslations, type Lang } from '../../../i18n/utils';
+import { getPosts, getTranslations, postUrl, readingTime, splitId, type Post } from '../../../utils/blog';
 
 export async function getStaticPaths() {
 	const posts = await getCollection('blog');
@@ -26,11 +26,22 @@ const newer = posts[index - 1];
 const older = posts[index + 1];
 
 const blogUrl = getRelativeLocaleUrl(lang, 'blog');
-const postUrl = (post: Post) => getRelativeLocaleUrl(lang, `blog/${splitId(post.id).slug}`);
+
+// Other language versions: hreflang links for search engines, and targets of the language menu.
+// A language with no translation yet sends to its blog index instead of a 404.
+const translations = await getTranslations(entry);
+const langLinks = Object.fromEntries(
+	(Object.keys(ui) as Lang[]).map((l) => [l, translations[l] ?? getRelativeLocaleUrl(l, 'blog')]),
+) as Record<Lang, string>;
+const absolute = (path: string) => new URL(path, Astro.site ?? Astro.url).href;
 const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(entry.data.date);
 ---
 
-<Layout>
+<Layout langLinks={langLinks}>
+	<Fragment slot="head">
+		{Object.entries(translations).map(([l, href]) => <link rel="alternate" hreflang={l} href={absolute(href)} />)}
+		{translations[defaultLang] && <link rel="alternate" hreflang="x-default" href={absolute(translations[defaultLang])} />}
+	</Fragment>
 	<article class="container">
 		<a class="back" href={blogUrl}>
 			<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>

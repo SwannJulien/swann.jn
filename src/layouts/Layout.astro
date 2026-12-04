@@ -3,7 +3,14 @@ import '../styles/global.css';
 import '../styles/design_system.css';
 import MenuButton from '../components/MenuButton.astro';
 import { ui, defaultLang } from '../i18n/ui';
+import type { Lang } from '../i18n/utils';
 
+interface Props {
+	/** Target of each language in the language menu, when it is not the same path in that language (e.g. a blog post with no translation yet). */
+	langLinks?: Partial<Record<Lang, string>>;
+}
+
+const { langLinks } = Astro.props;
 const currentLang = Astro.currentLocale || "fr";
 const locales = Object.keys(ui);
 
@@ -21,6 +28,7 @@ const locales = Object.keys(ui);
 		<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 		<meta name="generator" content={Astro.generator} />
 		<title>Swann.jn</title>
+		<slot name="head" />
 		<!-- Applique la teinte d'accent choisie avant le premier affichage, pour éviter un flash du magenta par défaut -->
 		<script is:inline>
 			try {
@@ -57,7 +65,7 @@ const locales = Object.keys(ui);
 	<body>
 		<header>
 			<h1>Swann.<span>jn</span></h1>
-			<MenuButton/>
+			<MenuButton langLinks={langLinks} />
 		</header>
 		<div class="app-content">
 			<slot />

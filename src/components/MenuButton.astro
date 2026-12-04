@@ -1,5 +1,8 @@
 ---
 import MenuScreen from './MenuScreen.astro';
+import type { Lang } from '../i18n/utils';
+
+const { langLinks } = Astro.props as { langLinks?: Partial<Record<Lang, string>> };
 ---
 
 <menu-button>
@@ -13,7 +16,7 @@ import MenuScreen from './MenuScreen.astro';
     </svg> 
   </div>
   
-  <MenuScreen/>
+  <MenuScreen langLinks={langLinks} />
 </menu-button>
 
 <script>
