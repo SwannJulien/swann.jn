@@ -88,6 +88,44 @@ ${source.body}
 	return response.parsed_output;
 }
 
+// A fenced block, from its opening ``` (or ~~~) line to the matching closing line.
+const FENCED_CODE = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm;
+// The target of a link or an image: `[text](target)` or `![alt](target)`.
+const LINK_TARGET = /\]\(([^)\s]+)/g;
+
+const codeBlocks = (markdown: string) => markdown.match(FENCED_CODE) ?? [];
+const linkTargets = (markdown: string) =>
+	[...markdown.replace(FENCED_CODE, '').matchAll(LINK_TARGET)].map((match) => match[1]).sort();
+
+/**
+ * What a translation broke compared with its source, or an empty list.
+ * Code blocks must come back identical and in the same order; links and images must point to the same targets
+ * (in any order, since a translated sentence may swap them).
+ */
+export function checkTranslation(sourceBody: string, translation: Translation): string[] {
+	const problems: string[] = [];
+	if (!translation.title.trim() || !translation.description.trim() || !translation.body.trim()) {
+		problems.push('titre, description ou corps vide');
+	}
+
+	const sourceCode = codeBlocks(sourceBody);
+	const translatedCode = codeBlocks(translation.body);
+	if (sourceCode.length !== translatedCode.length) {
+		problems.push(`${translatedCode.length} bloc(s) de code au lieu de ${sourceCode.length}`);
+	} else {
+		sourceCode.forEach((block, i) => {
+			if (block !== translatedCode[i]) problems.push(`bloc de code n°${i + 1} modifié`);
+		});
+	}
+
+	const sourceLinks = linkTargets(sourceBody);
+	const translatedLinks = linkTargets(translation.body);
+	if (sourceLinks.join('\n') !== translatedLinks.join('\n')) {
+		problems.push(`liens ou images différents : [${sourceLinks.join(', ')}] → [${translatedLinks.join(', ')}]`);
+	}
+	return problems;
+}
+
 /** Writes the translation under the French file name, with the French date and tags, and both hashes. */
 export function writeTranslation(path: string, source: matter.GrayMatterFile<string>, sourceRaw: string, translation: Translation) {
 	const data: Record<string, unknown> = {
@@ -120,10 +158,14 @@ async function main() {
 			}
 
 			try {
+				const sourceBody = source.content.trim();
 				const translation = await translate(
-					{ title: source.data.title, description: source.data.description, body: source.content.trim() },
+					{ title: source.data.title, description: source.data.description, body: sourceBody },
 					lang,
 				);
+				// A bad translation is never written: the previous one (if any) stays online until the next run.
+				const problems = checkTranslation(sourceBody, translation);
+				if (problems.length > 0) throw new Error(`traduction rejetée : ${problems.join(' ; ')}`);
 				writeTranslation(target, source, sourceRaw, translation);
 				console.log(`${action.padEnd(6)} ${target}`);
 			} catch (error) {
