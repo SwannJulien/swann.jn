@@ -1,4 +1,4 @@
----
+⁹---
 title: "Le web a bien changé"
 description: "Réflexion sur l'état du World Wide Web en 2026"
 date: 2026-12-04
@@ -56,5 +56,5 @@ L'IA générative ne fait qu'industrialiser la recette : produire du contenu ne 
 
 La centralisation que dénonçait Berners-Lee en 2018 n'a pas seulement continué : elle s'est dotée d'une machine à fabriquer du contenu. J'aimerais savoir ce qu'il pense aujourd'hui de tous ces nouveaux mots.
 
-Comme le dit Bruno Patino dans son livre : ***"Il est temps de reprendre le combat pour un réseau mondial tourné vers l'échange et le partage"***
+Alors, comme le dit Bruno Patino dans son livre : ***"Il est temps de reprendre le combat pour un réseau mondial tourné vers l'échange et le partage"***
 
