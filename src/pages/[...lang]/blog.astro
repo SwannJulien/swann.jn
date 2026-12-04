@@ -1,9 +1,8 @@
 ---
-import { getRelativeLocaleUrl } from 'astro:i18n';
 import Layout from '../../layouts/Layout.astro';
 import PageTitle from '../../components/PageTitle.astro';
 import { getLangPaths, toLang, useTranslations } from '../../i18n/utils';
-import { getPosts, readingTime, splitId } from '../../utils/blog';
+import { getPosts, postUrl, readingTime } from '../../utils/blog';
 
 export const getStaticPaths = getLangPaths;
 
@@ -68,7 +67,7 @@ const years = [...new Set(posts.map((post) => yearOf(post.data.date)))];
 							data-tags={post.data.tags.join(' ')}
 							data-text={`${post.data.title} ${post.data.description} ${post.data.tags.join(' ')}`}
 						>
-							<a class="card" href={getRelativeLocaleUrl(lang, `blog/${splitId(post.id).slug}`)}>
+							<a class="card" href={postUrl(post)}>
 								<span class="meta">
 									<time datetime={post.data.date.toISOString().slice(0, 10)}>{fmtDate.format(post.data.date)}</time>
 									<span>{t('blog.readingTime').replace('{n}', String(readingTime(post.body)))}</span>

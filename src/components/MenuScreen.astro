@@ -1,12 +1,16 @@
 ---
 import { getRelativeLocaleUrl } from 'astro:i18n';
-import { useTranslations } from '../i18n/utils';
+import { useTranslations, type Lang } from '../i18n/utils';
+
+const { langLinks = {} } = Astro.props as { langLinks?: Partial<Record<Lang, string>> };
 
 const t = useTranslations(Astro.currentLocale);
 const currentLang = Astro.currentLocale || "fr";
 
 // Chemin sans le préfixe de langue (ex. /es/projects -> /projects)
 const pathWithoutLocale = Astro.url.pathname.replace(new RegExp(`^/${currentLang}(?=/|$)`), '') || '/';
+// Même chemin dans l'autre langue, sauf si la page fournit un autre lien (article sans traduction)
+const langHref = (lang: Lang) => langLinks[lang] ?? getRelativeLocaleUrl(lang, pathWithoutLocale);
 ---
 
 <menu-screen>
@@ -27,9 +31,9 @@ const pathWithoutLocale = Astro.url.pathname.replace(new RegExp(`^/${currentLang
                     </button>
                     <div class="language-dropdown">
                         <ul>
-                            <li><a data-lang="fr" href={getRelativeLocaleUrl('fr', pathWithoutLocale)}>FR</a></li>
-                            <li><a data-lang="en" href={getRelativeLocaleUrl('en', pathWithoutLocale)}>EN</a></li>
-                            <li><a data-lang="es" href={getRelativeLocaleUrl('es', pathWithoutLocale)}>ES</a></li>
+                            <li><a data-lang="fr" href={langHref('fr')}>FR</a></li>
+                            <li><a data-lang="en" href={langHref('en')}>EN</a></li>
+                            <li><a data-lang="es" href={langHref('es')}>ES</a></li>
                         </ul>
                     </div>
                 </div>
