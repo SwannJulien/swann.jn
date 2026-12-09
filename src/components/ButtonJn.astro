@@ -20,7 +20,7 @@ const external = typeof href === 'string' && /^https?:\/\//.test(href);
   rel={external ? 'noopener noreferrer' : undefined}
   aria-disabled={href ? undefined : 'true'}
   {...rest}
->{text}</a>
+><Fragment set:html={text} /></a>
 
 <style>
   .btn {
