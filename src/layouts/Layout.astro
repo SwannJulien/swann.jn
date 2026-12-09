@@ -36,14 +36,6 @@ const locales = Object.keys(ui);
 				if (hue) document.documentElement.style.setProperty('--accent-h', hue);
 			} catch {}
 		</script>
-		<!--
-			Détection de la langue préférée, uniquement sur la page d'accueil (/) :
-			- si l'utilisateur a déjà choisi une langue via le sélecteur, on la respecte ;
-			- sinon, on prend la première langue supportée dans navigator.languages ;
-			- si aucune n'est supportée (ex. navigateur en chinois), on bascule en anglais.
-			On ne redirige pas lors d'une navigation interne (referrer du même site),
-			pour ne pas contredire un clic sur « Accueil » depuis une page en français.
-		-->
 		<script is:inline define:vars={{ locales, defaultLang }}>
 			try {
 				const path = location.pathname;
