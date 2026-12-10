@@ -1,32 +1,60 @@
 ---
+import { Image } from 'astro:assets';
 import ButtonJn from '../../components/ButtonJn.astro';
 import PageTitle from '../../components/PageTitle.astro';
 import Layout from '../../layouts/Layout.astro';
 import { getLangPaths, useTranslations } from '../../i18n/utils';
+import catalog from '../../assets/img/booksnap/booksnap-catalog.png';
+import borrowing from '../../assets/img/booksnap/booksnap-borrowing.png';
 
 export const getStaticPaths = getLangPaths;
-
 const t = useTranslations(Astro.currentLocale);
 
-// The two flagship features, each told as 3 steps
-const highlights = [
-	{ key: 'scan', steps: ['booksnap.scan.step1', 'booksnap.scan.step2', 'booksnap.scan.step3'] },
-	{ key: 'qr', steps: ['booksnap.qr.step1', 'booksnap.qr.step2', 'booksnap.qr.step3'] },
-] as const;
+// Barres d'un code-barres EAN décoratif : largeurs 1 à 3, une barre noire sur deux
+const bars = '2113121131211312231111312121113211231213111221311'.split('').map(Number);
+let x = 0;
+const rects = bars.map((w, i) => {
+	const r = { x, w, on: i % 2 === 0 };
+	x += w;
+	return r;
+});
 
-// Icon paths (24×24, stroked), one per classic feature
-const features = [
-	{ key: 'loans', icon: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>' },
-	{ key: 'returns', icon: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>' },
-	{ key: 'reservations', icon: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/>' },
-	{ key: 'notifications', icon: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>' },
-	{ key: 'stats', icon: '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>' },
-] as const;
+// Fiche renvoyée par Open Library : le livre scanné est le même dans toutes les langues
+const fields = [
+	{ label: t('booksnap.scan.title'), value: 'Le Petit Prince' },
+	{ label: t('booksnap.scan.author'), value: 'Antoine de Saint-Exupéry' },
+	{ label: t('booksnap.scan.publisher'), value: 'Gallimard' },
+	{ label: t('booksnap.scan.pages'), value: '93' },
+];
+
+// Frise : un jour = une colonne, jour 0 = 19 novembre
+const DAYS = 26;
+const spans = [
+	{ from: 0, to: 15, kind: 'loan', label: t('booksnap.frieze.loan'), length: t('booksnap.frieze.loan.length') },
+	{ from: 15, to: 19, kind: 'late', label: t('booksnap.frieze.late'), length: t('booksnap.frieze.late.length') },
+	{ from: 19, to: 26, kind: 'hold', label: t('booksnap.frieze.hold'), length: t('booksnap.frieze.hold.length') },
+];
+const marks = [
+	{ day: 0, date: t('booksnap.frieze.borrow.date'), text: t('booksnap.frieze.borrow') },
+	{ day: 8, date: t('booksnap.frieze.reserve.date'), text: t('booksnap.frieze.reserve') },
+	{ day: 15, date: t('booksnap.frieze.flag.date'), text: t('booksnap.frieze.flag') },
+	{ day: 19, date: t('booksnap.frieze.return.date'), text: t('booksnap.frieze.return') },
+];
+
+// Feuille de route : à terme, la source de la future page roadmap
+const roadmap = [
+	{ done: true, text: t('booksnap.next.scan') },
+	{ done: true, text: t('booksnap.next.loans') },
+	{ done: true, text: t('booksnap.next.libraries') },
+	{ done: true, text: t('booksnap.next.roles') },
+	{ done: false, text: t('booksnap.next.extend') },
+	{ done: false, text: t('booksnap.next.suspension') },
+	{ done: false, text: t('booksnap.next.demo') },
+];
 ---
 
 <Layout>
 	<section class="hero">
-		<p class="eyebrow">Booksnap</p>
 		<PageTitle title={t('booksnap.title')} subtitle={t('booksnap.description')} />
 		<div class="cta-container">
 			<ButtonJn class="cta-button" variant="primary" text={t('booksnap.demo')} />
@@ -34,32 +62,135 @@ const features = [
 		</div>
 	</section>
 
-	{highlights.map(({ key, steps }, i) => (
-		<section class:list={['highlight', { reverse: i % 2 === 1 }]}>
-			<div class="highlight-text">
-				<p class="eyebrow">{t(`booksnap.${key}.eyebrow`)}</p>
-				<h2 set:html={t(`booksnap.${key}.title`)} />
-				<p>{t(`booksnap.${key}.text`)}</p>
-			</div>
-			<ol class="steps">
-				{steps.map((step) => <li>{t(step)}</li>)}
-			</ol>
-		</section>
-	))}
+	<article class="essay">
+		<p class="lead" set:html={t('booksnap.lead')} />
 
-	<section class="features">
-		<h2>{t('booksnap.features.title')}</h2>
-		<ul>
-			{features.map(({ key, icon }) => (
-				<li>
-					<svg viewBox="0 0 24 24" aria-hidden="true" set:html={icon} />
-					<h3>{t(`booksnap.features.${key}.title`)}</h3>
-					<p>{t(`booksnap.features.${key}.desc`)}</p>
-				</li>
-			))}
-		</ul>
-	</section>
+		<div class="row">
+			<p set:html={t('booksnap.p1')} />
+			<aside class="note"><span class="n">1</span>{t('booksnap.note1')}</aside>
+		</div>
+
+		<figure class="scan" aria-label={t('booksnap.scan.label')}>
+			<button type="button" class="barcode" aria-label={t('booksnap.scan.replay')}>
+				<svg viewBox={`0 0 ${x} 40`} preserveAspectRatio="none" aria-hidden="true">
+					{rects.filter((r) => r.on).map((r) => <rect x={r.x} y="0" width={r.w} height="40" />)}
+				</svg>
+				<span class="isbn">9 782070 612758</span>
+				<span class="laser" aria-hidden="true"></span>
+			</button>
+			<span class="arrow" aria-hidden="true">→</span>
+			<div class="result">
+				<dl class="filled">
+					{fields.map(({ label, value }) => <div><dt>{label}</dt><dd data-type={value}></dd></div>)}
+				</dl>
+				<p class="found">{t('booksnap.scan.found')}</p>
+			</div>
+		</figure>
+
+		<div class="row">
+			<p set:html={t('booksnap.p2')} />
+			<aside class="note"><span class="n">2</span>{t('booksnap.note2')}</aside>
+		</div>
+
+		<div class="row">
+			<p set:html={t('booksnap.p3')} />
+			<aside class="note"><span class="n">3</span>{t('booksnap.note3')}</aside>
+		</div>
+
+		<figure class="frieze" style={`--days: ${DAYS}`} aria-label={t('booksnap.frieze.label')}>
+			<ol class="marks">
+				{marks.map(({ day, date, text }) => (
+					<li style={`--d: ${day + 1}`}>
+						<time>{date}</time>
+						<span>{text}</span>
+					</li>
+				))}
+			</ol>
+			<div class="bar">
+				{spans.map(({ from, to, kind }) => (
+					<span class:list={['span', kind]} style={`grid-column: ${from + 1} / ${to + 1}`}></span>
+				))}
+			</div>
+			<ol class="legend">
+				{spans.map(({ from, to, kind, label, length }) => (
+					<li class={kind} style={`grid-column: ${from + 1} / ${to + 1}`}>
+						<strong>{label}</strong>
+						<span>{length}</span>
+					</li>
+				))}
+			</ol>
+		</figure>
+
+		<div class="pair">
+			<figure class="shot tilt-r">
+				<span class="bar-win" aria-hidden="true"><i></i><i></i><i></i></span>
+				<Image src={borrowing} alt={t('booksnap.shots.borrowing')} width={900} />
+			</figure>
+			<figure class="shot tilt-l">
+				<span class="bar-win" aria-hidden="true"><i></i><i></i><i></i></span>
+				<Image src={catalog} alt={t('booksnap.shots.catalog')} width={900} />
+			</figure>
+			<p class="caption">{t('booksnap.shots.caption')}</p>
+		</div>
+
+		<div class="row">
+			<p set:html={t('booksnap.p4')} />
+			<aside class="note"><span class="n">4</span>Java 17 · Spring Boot 3 · Spring Security · Flyway · PostgreSQL 16 · Lit · Vite · Playwright</aside>
+		</div>
+
+		<section class="next">
+			<h2>{t('booksnap.next.title')}</h2>
+			<ul>
+				{roadmap.map(({ done, text }) => (
+					<li class:list={{ done }}><span class="box" aria-hidden="true"></span>{text}</li>
+				))}
+			</ul>
+		</section>
+	</article>
 </Layout>
+
+<script>
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	document.documentElement.dataset.js = '';
+
+	// --- Scan : le laser balaie, puis les champs se tapent un par un ---
+	const scan = document.querySelector<HTMLElement>('.scan');
+	let run = 0;
+	const play = async () => {
+		if (!scan) return;
+		const id = ++run;
+		const fields = [...scan.querySelectorAll<HTMLElement>('dd')];
+		fields.forEach((dd) => (dd.textContent = ''));
+		scan.classList.remove('scanning', 'done');
+		void scan.offsetWidth; // relance l'animation CSS du laser
+		scan.classList.add('scanning');
+		if (!reduced) await new Promise((r) => setTimeout(r, 1200));
+		for (const dd of fields) {
+			const text = dd.dataset.type ?? '';
+			if (reduced) dd.textContent = text;
+			else for (let i = 1; i <= text.length; i++) {
+				if (id !== run) return; // un nouveau scan a été lancé entre-temps
+				dd.textContent = text.slice(0, i);
+				await new Promise((r) => setTimeout(r, 28));
+			}
+		}
+		scan.classList.add('done');
+	};
+
+	// --- Déclenchement au défilement : scan et frise ---
+	const io = new IntersectionObserver((items) => items.forEach((item) => {
+		if (!item.isIntersecting) return;
+		io.unobserve(item.target);
+		if (item.target === scan) play();
+		else item.target.classList.add('is-visible');
+	}), { threshold: 0.6 });
+	if (scan) {
+		io.observe(scan);
+		scan.querySelector('.barcode')!.addEventListener('click', play);
+	}
+	const frieze = document.querySelector('.frieze');
+	if (frieze) io.observe(frieze);
+</script>
 
 <style>
 	.hero {
@@ -70,17 +201,6 @@ const features = [
 			max-width: 60%;
 		}
 	}
-
-	.eyebrow {
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-0);
-		font-weight: 700;
-		letter-spacing: 0.3em;
-		text-transform: uppercase;
-		color: var(--color-accent);
-		margin-bottom: 0.5rem;
-	}
-
 	.cta-container {
 		display: flex;
 		flex-wrap: wrap;
@@ -88,152 +208,368 @@ const features = [
 		gap: 1.5rem;
 		margin-top: 3rem;
 	}
-
 	.cta-button {
 		width: 9em;
 	}
 
-	/* Flagship features: text + numbered steps side by side, alternating sides */
-	.highlight {
-		display: grid;
-		gap: 2rem;
-		align-items: center;
-		margin-top: 8rem;
-		@media (min-width: 900px) {
-			grid-template-columns: 1fr 1fr;
-			gap: 4rem;
-		}
+	.essay {
+		--measure: 38rem;
+		margin: 8rem auto 6rem;
+		max-width: calc(var(--measure) + 18rem);
 	}
-
-	@media (min-width: 900px) {
-		.highlight.reverse .highlight-text {
-			order: 2;
-		}
-	}
-
-	.highlight-text .eyebrow {
-		font-size: var(--step--1);
-	}
-
-	.highlight h2 {
+	.essay p {
 		margin: 0;
-		font-family: 'Lora', serif;
-		font-size: var(--step-4);
-		font-weight: 500;
-		color: var(--color-secondary);
+		font-family: 'Nunito', sans-serif;
+		font-size: var(--step-1);
+		line-height: 1.75;
+		color: var(--color-primary);
 	}
-
-	.highlight h2 :global(span) {
+	.essay em {
+		font-family: 'Lora', serif;
+		color: var(--color-tertiary);
+	}
+	.lead {
+		max-width: var(--measure);
+		margin-bottom: 2.5rem !important;
+		font-family: 'Lora', serif !important;
+		font-size: var(--step-2) !important;
+		line-height: 1.55 !important;
+		color: var(--color-tertiary) !important;
+	}
+	.lead::first-letter {
+		float: left;
+		font-weight: 500;
+		font-size: 3.6em;
+		line-height: 0.8;
+		margin: 0.06em 0.08em 0 0;
 		color: var(--color-accent);
 	}
 
-	.highlight-text > p:last-child {
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-1);
-		color: var(--color-primary);
-	}
-
-	.steps {
-		list-style: none;
-		counter-reset: step;
-		margin: 0;
-		padding: 2rem;
+	/* Paragraphe + note en marge (en dessous sur mobile) */
+	.row {
 		display: grid;
-		gap: 1.5rem;
-		background-color: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: 1.25rem;
-	}
-
-	.steps li {
-		counter-increment: step;
-		display: flex;
-		align-items: center;
 		gap: 1rem;
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-1);
-		color: var(--color-tertiary);
+		margin-bottom: 2.5rem;
+		@media (min-width: 960px) {
+			grid-template-columns: var(--measure) 1fr;
+			gap: 3rem;
+		}
+	}
+	.note {
+		position: relative;
+		align-self: start;
+		padding-left: 1.75rem;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		line-height: 1.6;
+		color: var(--color-primary);
+		border-left: 1px solid var(--color-border);
+		@media (min-width: 960px) {
+			margin-top: 0.4rem;
+		}
+	}
+	.n {
+		position: absolute;
+		left: 0.5rem;
+		top: 0;
+		color: var(--color-accent);
+		font-weight: 600;
 	}
 
-	.steps li::before {
-		content: counter(step);
-		flex: 0 0 auto;
+	/* --- Scan --- */
+	.scan {
 		display: grid;
-		place-items: center;
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: 50%;
-		font-weight: 700;
-		color: var(--background-color);
-		background: var(--gradient-accent);
+		gap: 1.5rem 2rem;
+		align-items: center;
+		justify-items: center;
+		margin: 3.5rem 0 4.5rem;
+		@media (min-width: 700px) {
+			grid-template-columns: auto auto 1fr;
+		}
 	}
-
-	/* Classic features grid */
-	.features {
-		margin-block: 8rem 4rem;
+	.barcode {
+		position: relative;
+		width: 14rem;
+		padding: 1rem 1.25rem 0.5rem;
+		border: 0;
+		background: #f4f1ea;
+		border-radius: 0.25rem;
+		overflow: hidden;
+		cursor: pointer;
+		transition: box-shadow 0.3s;
 	}
-
-	.features > h2 {
-		margin-bottom: 2rem;
+	.barcode:hover {
+		box-shadow: 0 0 0 2px var(--color-accent);
+	}
+	.barcode:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 3px;
+	}
+	.barcode svg {
+		display: block;
+		width: 100%;
+		height: 4.5rem;
+		fill: #111;
+	}
+	.isbn {
+		display: block;
 		text-align: center;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step--1);
+		letter-spacing: 0.15em;
+		white-space: nowrap;
+		color: #111;
+	}
+	.laser {
+		position: absolute;
+		inset-inline: 0;
+		top: 0;
+		height: 2px;
+		background: var(--color-accent);
+		box-shadow: 0 0 12px 3px var(--color-accent);
+		opacity: 0;
+	}
+	.scanning .laser {
+		animation: laser 0.6s ease-in-out 2 alternate;
+	}
+	@keyframes laser {
+		0% { opacity: 1; top: 0; }
+		100% { opacity: 1; top: calc(100% - 2px); }
+	}
+	.arrow {
 		font-family: 'Lora', serif;
 		font-size: var(--step-3);
-		font-weight: 500;
-		color: var(--color-secondary);
+		color: var(--color-accent);
+		@media (max-width: 699px) {
+			rotate: 90deg;
+		}
 	}
-
-	.features ul {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-		gap: 1rem;
-	}
-
-	.features li {
-		padding: 1.5rem;
-		background-color: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: 1rem;
-		transition: border-color 0.3s;
-	}
-
-	.features li:hover {
-		border-color: color-mix(in oklch, var(--color-accent) 50%, var(--color-border));
-	}
-
-	.features svg {
-		width: 1.75rem;
-		height: 1.75rem;
-		fill: none;
-		stroke: var(--color-accent);
-		stroke-width: 1.75;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.features h3 {
-		margin: 0.75rem 0 0.25rem;
-		font-family: 'Nunito', sans-serif;
-		font-size: var(--step-1);
-		font-weight: 600;
-		color: var(--color-secondary);
-	}
-
-	.features li p {
-		margin: 0;
-		font-family: 'Nunito', sans-serif;
+	.result {
+		--label: 10ch;
+		width: 100%;
+		font-family: 'JetBrains Mono', monospace;
 		font-size: var(--step-0);
+	}
+	.filled {
+		margin: 0;
+	}
+	.filled div {
+		display: grid;
+		grid-template-columns: var(--label) 1fr;
+		gap: 0.75rem;
+		padding: 0.5rem 0;
+		border-bottom: 1px solid var(--color-border);
+	}
+	.filled dt {
+		color: var(--color-primary);
+	}
+	.filled dd {
+		margin: 0;
+		min-height: 1.4em;
+		color: var(--color-secondary);
+	}
+	.filled dd:empty::after {
+		content: '';
+		display: inline-block;
+		width: 0.55em;
+		height: 1.1em;
+		vertical-align: text-bottom;
+		background: var(--color-border);
+	}
+	.essay .found {
+		margin: 0.5rem 0 0 calc(var(--label) + 0.75rem);
+		font: inherit;
+		color: var(--color-accent);
+		visibility: hidden;
+	}
+	.done .found {
+		visibility: visible;
+	}
+
+	/* --- Frise : la vie d'un exemplaire, un jour par colonne --- */
+	.frieze {
+		margin: 3rem 0 4.5rem;
+		font-family: 'JetBrains Mono', monospace;
+	}
+	.frieze ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.marks,
+	.bar,
+	.legend {
+		display: grid;
+		grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+	}
+	.marks li {
+		grid-column: var(--d) / span 1;
+		grid-row: 1;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: max-content;
+		padding: 0 0 0.6rem 0.5rem;
+		border-left: 1px solid var(--color-primary);
+		font-size: var(--step--2);
+		line-height: 1.4;
+	}
+	/* Les repères alternent de hauteur pour ne pas se chevaucher sur petit écran */
+	.marks li:nth-child(even) {
+		margin-top: 2.6rem;
+	}
+	.marks time {
+		color: var(--color-primary);
+	}
+	.marks span {
+		color: var(--color-secondary);
+	}
+	.bar {
+		height: 0.9rem;
+		border-radius: 0.2rem;
+		overflow: hidden;
+		background: var(--color-surface);
+	}
+	.span {
+		grid-row: 1;
+	}
+	.span.loan {
+		background: var(--color-accent);
+	}
+	.span.late {
+		background: repeating-linear-gradient(-45deg, var(--color-accent) 0 3px, transparent 3px 7px);
+		box-shadow: inset 0 0 0 1px var(--color-accent);
+	}
+	.span.hold {
+		background: var(--accent-2);
+	}
+	/* La barre se remplit de gauche à droite à l'arrivée dans la vue */
+	:global([data-js]) .frieze .bar {
+		clip-path: inset(0 100% 0 0);
+		transition: clip-path 1.6s cubic-bezier(0.6, 0, 0.3, 1);
+	}
+	:global([data-js]) .frieze.is-visible .bar {
+		clip-path: inset(0 0 0 0);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global([data-js]) .frieze .bar {
+			clip-path: none;
+			transition: none;
+		}
+	}
+	.legend li {
+		grid-row: 1;
+		display: flex;
+		flex-direction: column;
+		padding: 0.6rem 0.4rem 0 0;
+		font-size: var(--step--2);
+		line-height: 1.4;
+	}
+	.legend strong {
+		font-weight: 600;
+		color: var(--color-accent);
+	}
+	.legend .hold strong {
+		color: var(--accent-2);
+	}
+	.legend span {
 		color: var(--color-primary);
 	}
 
-	.audience {
-		margin-top: 3rem;
+	/* Captures dans une fenêtre, légèrement de biais */
+	.shot {
+		margin: 0;
+		overflow: hidden;
+		border: 1px solid var(--color-border);
+		border-radius: 0.5rem;
+		background: #0e0e0e;
+		box-shadow: 0 24px 50px -16px rgb(0 0 0 / 0.7);
+		transition: rotate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s;
+	}
+	.shot:hover {
+		rotate: 0deg;
+		box-shadow: 0 0 0 1px var(--color-accent), 0 24px 50px -16px rgb(0 0 0 / 0.7);
+	}
+	.tilt-l {
+		rotate: -1.2deg;
+	}
+	.tilt-r {
+		rotate: 1.4deg;
+	}
+	.shot img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.bar-win {
+		display: flex;
+		gap: 0.35rem;
+		padding: 0.45rem 0.6rem;
+		background: #222;
+	}
+	.bar-win i {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: #444;
+	}
+	.pair {
+		display: grid;
+		gap: 1.5rem;
+		margin: 4rem 0;
+		@media (min-width: 800px) {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.caption {
+		grid-column: 1 / -1;
 		text-align: center;
+		font-family: 'Lora', serif !important;
+		font-style: italic;
+		font-size: var(--step-0) !important;
+	}
+
+	/* Feuille de route façon cases à cocher */
+	.next {
+		margin-top: 5rem;
+		max-width: var(--measure);
+		padding-top: 2.5rem;
+		border-top: 1px solid var(--color-border);
+	}
+	.next h2 {
+		margin: 0 0 1.5rem;
 		font-family: 'Lora', serif;
 		font-style: italic;
-		font-size: var(--step-1);
+		font-weight: 500;
+		font-size: var(--step-3);
+	}
+	.next ul {
+		list-style: none;
+	}
+	.next li {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.45rem 0;
+		font-family: 'JetBrains Mono', monospace;
+		font-size: var(--step-0);
 		color: var(--color-tertiary);
+	}
+	.box {
+		flex: 0 0 auto;
+		width: 1rem;
+		height: 1rem;
+		border: 1.5px solid var(--color-primary);
+		border-radius: 0.2rem;
+	}
+	.done .box {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+		box-shadow: inset 0 0 0 2px var(--background-color);
+	}
+	.next li.done {
+		color: var(--color-primary);
+		text-decoration: line-through;
+		text-decoration-color: color-mix(in oklch, var(--color-accent) 60%, transparent);
 	}
 </style>
